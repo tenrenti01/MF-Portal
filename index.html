@@ -91,6 +91,22 @@ button,input,select{font:inherit;color:inherit}
 .bg .blob{position:absolute;border-radius:50%;filter:blur(40px)}
 .bg .b1{width:620px;height:620px;right:-160px;top:-220px;background:radial-gradient(closest-side,#F6FCFB,rgba(246,252,251,0))}
 .bg .b2{width:560px;height:560px;left:-200px;bottom:-220px;background:radial-gradient(closest-side,#C9E6DF,rgba(201,230,223,0))}
+html,body{transition:background-color .8s var(--ease)}
+.bg .b1,.bg .b2{transition:opacity .8s var(--ease)}
+html.on-login,html.on-login body{background:#FFFFFF}
+.on-login .bg .b2{opacity:0}
+/* sign-in screen: replay the opening */
+.replay{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:6;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px 0 6px;border:0;border-radius:999px;background:#FFFFFF;box-shadow:var(--sh-2);font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .6s var(--ease),transform .6s var(--ease),visibility .6s,box-shadow .3s var(--ease)}
+.replay i{width:36px;height:36px;border-radius:50%;background:var(--grad);color:#FFFFFF;display:grid;place-items:center;font-size:18px}
+html.on-login:not(.intro-on) .replay{opacity:1;visibility:visible;transform:none}
+html.on-login:not(.intro-on) .replay:hover{box-shadow:var(--sh-3);transform:translateY(-1px)}
+.replay:focus-visible{outline:3px solid #34D2AE;outline-offset:2px}
+.replay-in{display:none}
+@media (max-width:640px){
+  .replay#replay{display:none}
+  .replay-in{display:inline-flex;position:static;justify-self:start;margin-top:16px;opacity:1;visibility:visible;transform:none}
+  .login-wrap{align-content:center}
+}
 .bg .dots{position:absolute;inset:0;background-image:radial-gradient(circle at 17px 17px,rgba(40,170,150,.18) 0 1.2px,transparent 1.75px);background-size:34px 34px;opacity:0;transition:opacity .7s var(--ease)}
 #dotfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .nointro .bg .dots,.dots-on .bg .dots{opacity:1}
@@ -675,6 +691,7 @@ html.viewing,html.viewing body{overflow:hidden}
   <div class="dots"></div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
+<button class="replay" id="replay" type="button" aria-label="Replay the intro"><i class="ti ti-player-play"></i><span>Replay intro</span></button>
 
 <!-- Sign in -->
 <section class="view" id="v-login">
@@ -725,6 +742,7 @@ html.viewing,html.viewing body{overflow:hidden}
         <button class="btn ghost inst-btn inst-login hide" type="button"><i class="ti ti-device-mobile-down"></i><span>Install the Mind Forge app</span></button>
       </div>
     </div>
+    <button class="replay replay-in" type="button" aria-label="Replay the intro"><i class="ti ti-player-play"></i><span>Replay intro</span></button>
   </div>
 </section>
 
@@ -900,7 +918,9 @@ async function call(action, data){
 }
 
 function go(id){
-  const next = $("#v-" + id);
+  const next = $("#v-" + id), R = document.documentElement;
+  R.classList.toggle("on-login", id === "login");
+  if (!R.classList.contains("intro-on")) setTheme(id === "login" ? "#FFFFFF" : "#E3F1EE");
   if (current === next) return;
   const prev = current; current = next;
   const show = () => { next.classList.add("show"); requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
@@ -2474,12 +2494,12 @@ function MFIntro(o){
   };
 }
 
-/* ---------- Start: play the opening ---------- */
+/* ---------- Start: play the opening (and replay it from the sign-in screen) ---------- */
 const INTRO = (() => {
-  const root = document.documentElement, cv = $("#fx"), intro = $("#intro"), inner = $("#intro-inner");
-  const on = !root.classList.contains("nointro") && !!cv && !!intro;
+  const root = document.documentElement;
+  const TPL = { intro: $("#intro") ? $("#intro").cloneNode(true) : null, fx: $("#fx") ? $("#fx").cloneNode(true) : null };
   const S = { ac: null, fx: null, muted: store.get("mf_sound") === "off" };
-  let eng = null;
+  let eng = null, intro = null, cv = null, running = false;
   const sOn = () => !!(S.ac && S.ac.state === "running" && !S.muted);
   function sInit(){ if (S.ac || S.muted) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { S.ac = new C(); S.fx = makeSfx(S.ac); } catch(e){ S.ac = null; } }
   function sPill(){
@@ -2488,34 +2508,54 @@ const INTRO = (() => {
     b.innerHTML = st === "on" ? '<i class="ti ti-volume"></i><span>Sound on</span>' : st === "off" ? '<i class="ti ti-volume-off"></i><span>Sound off</span>' : '<i class="ti ti-volume-3"></i><span>Tap for sound</span>';
   }
   /* browsers keep sound off until the first tap; the installed app may allow it right away */
-  function sUnlock(){ if (S.muted) return; sInit(); if (!S.ac) return; S.ac.resume().then(() => { sPill(); if (eng) eng.lateAmb(); }).catch(() => {}); }
+  function sUnlock(){ if (S.muted) return; sInit(); if (!S.ac) return; S.ac.resume().then(() => { sPill(); if (eng && running) eng.lateAmb(); }).catch(() => {}); }
   function sToggle(){
     if (S.muted){ S.muted = false; store.set("mf_sound", "on"); sUnlock(); }
     else if (!sOn()) sUnlock();
     else { S.muted = true; store.set("mf_sound", "off"); if (eng) eng.ambOut(.4); setTimeout(() => S.ac && S.ac.suspend(), 450); }
     sPill();
   }
+  const pageTheme = () => root.classList.contains("on-login") ? "#FFFFFF" : "#E3F1EE";
   function cleanup(){ if (intro && intro.isConnected) intro.remove(); if (cv && cv.isConnected) cv.remove(); }
-  function start(){
-    if (!on) { cleanup(); return; }
+  function run(holdForData){
+    intro = $("#intro"); cv = $("#fx"); const inner = $("#intro-inner");
+    if (!intro || !cv || !inner) return;
+    running = true;
     try {
-      eng = MFIntro({ stage: intro, canvas: cv, inner, timing: MF_TIMING, holdForData: true, sound: () => sOn() ? S : null,
+      eng = MFIntro({ stage: intro, canvas: cv, inner, timing: MF_TIMING, holdForData, sound: () => sOn() ? S : null,
         onBright(){ intro.classList.add("light"); setTheme("#FFFFFF"); },
         onScatter(){ intro.classList.add("gone"); try { sessionStorage.setItem("mf_intro", "1"); } catch(e){} },
-        onReveal(){ setTheme("#E3F1EE"); cv.classList.add("under"); root.classList.add("reveal"); root.classList.remove("intro-on"); intro.style.pointerEvents = "none"; setTimeout(() => { if (intro.isConnected) intro.remove(); root.classList.remove("reveal"); }, 1300); },
+        onReveal(){ setTheme(pageTheme()); cv.classList.add("under"); root.classList.add("reveal"); root.classList.remove("intro-on"); intro.style.pointerEvents = "none"; const el = intro; setTimeout(() => { if (el.isConnected) el.remove(); root.classList.remove("reveal"); }, 1300); },
         onDots(){ root.classList.add("dots-on"); },
-        onEnd(){ eng.stop(); cleanup(); if (S.ac) setTimeout(() => { try { S.ac.close(); } catch(e){} }, 4500); } });
+        onEnd(){
+          eng.stop(); running = false; cleanup();
+          const ac = S.ac; if (ac) setTimeout(() => { if (!running && S.ac === ac) { try { ac.close(); } catch(e){} S.ac = null; S.fx = null; } }, 4500);
+        } });
       eng.init(); intro.classList.add("live"); eng.play(0);
       sInit(); if (S.ac) { S.ac.resume().catch(() => {}); setTimeout(sPill, 250); } sPill();
       intro.addEventListener("pointerdown", e => { if (!e.target.closest(".ic-btn")) sUnlock(); });
       $("#ic-snd").addEventListener("click", e => { e.stopPropagation(); sToggle(); });
       $("#ic-skip").addEventListener("click", e => { e.stopPropagation(); sUnlock(); eng.skip(); });
-      document.addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") eng.skip(); });
-      addEventListener("resize", () => eng.skip());
       eng.prepare().then(ok => { if (!ok) eng.skip(); }).catch(() => eng.skip());
-    } catch(e) { root.classList.remove("intro-on"); root.classList.add("nointro"); cleanup(); setTheme("#E3F1EE"); }
+    } catch(e) { running = false; root.classList.remove("intro-on"); root.classList.add("nointro"); cleanup(); setTheme(pageTheme()); }
   }
-  return { start, ready(){ if (eng) eng.allowEnd(); } };
+  document.addEventListener("keydown", e => { if (running && eng && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) eng.skip(); });
+  addEventListener("resize", () => { if (running && eng) eng.skip(); });
+  function start(){
+    if (root.classList.contains("nointro")) { const a = $("#intro"), b = $("#fx"); if (a) a.remove(); if (b) b.remove(); return; }
+    run(true);
+  }
+  /* "Replay intro" on the sign-in screen: put a fresh copy of the opening back and play it (sound works at once, since it starts from a tap) */
+  function replay(){
+    if (running || !TPL.intro || !TPL.fx) return;
+    const old1 = $("#intro"), old2 = $("#fx"); if (old1) old1.remove(); if (old2) old2.remove();
+    const bg = document.querySelector(".bg");
+    bg.parentNode.insertBefore(TPL.intro.cloneNode(true), bg);
+    bg.parentNode.insertBefore(TPL.fx.cloneNode(true), bg.nextSibling);
+    root.classList.remove("nointro", "dots-on"); root.classList.add("intro-on");
+    setTheme("#010708"); sUnlock(); run(false);
+  }
+  return { start, replay, ready(){ if (eng) eng.allowEnd(); } };
 })();
 
 /* ---------- Background dots that ripple while something is processing (sign-in) ---------- */
@@ -2545,6 +2585,7 @@ const DOTS = (() => {
   };
 })();
 function afterIntro(){ INTRO.ready(); }
+document.querySelectorAll(".replay").forEach(b => b.addEventListener("click", () => INTRO.replay()));
 INTRO.start();
 
 $("#l-email").value = store.get("rcp_email") || "";
