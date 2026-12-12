@@ -722,6 +722,9 @@ html.viewing,html.viewing body{overflow:hidden}
 }
 /* never cut off the top of the card, even on a screen too small for it */
 .login-wrap{align-content:safe center}
+/* automatic fit: shrink the sign-in card (and the Replay intro button under it) to the visible screen when needed */
+.login-wrap{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.login-wrap>.login-card,.login-wrap>.replay-in{zoom:var(--fit,1)}
 /* laptops: keep the card clear of the Replay intro button */
 @media (min-width:861px) and (max-width:1339px) and (min-height:781px){.login-wrap{padding-bottom:84px}}
 /* dual-screen and foldables spanned across the fold (side by side): welcome on the left screen, form on the right, nothing on the hinge */
@@ -1029,7 +1032,7 @@ function go(id){
   if (!R.classList.contains("intro-on")) setTheme("#FFFFFF");
   if (current === next) return;
   const prev = current; current = next;
-  const show = () => { next.classList.add("show"); requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
+  const show = () => { next.classList.add("show"); if (id === "login") fitLogin(); requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
   if (prev){ prev.classList.remove("in"); setTimeout(() => { prev.classList.remove("show"); show(); }, 300); } else show();
 }
 function busy(btn, on){ if(!btn) return; btn.classList.toggle("busy", on); btn.disabled = on; }
@@ -2147,6 +2150,25 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && PM.classLi
 $("#pm-photo").onclick = () => { pmOpen(false); openPhoto(false); };
 $("#pm-pw").onclick = () => { pmOpen(false); $("#b-pw").click(); };
 
+
+/* ---------- Sign-in card always fits the visible screen (folded phones, small browsers, toolbars) ---------- */
+function fitLogin(){
+  const v = $("#v-login"); if (!v || !v.classList.contains("show")) return;
+  const wrap = v.querySelector(".login-wrap"), card = wrap.querySelector(".login-card"), rep = wrap.querySelector(".replay-in");
+  wrap.style.setProperty("--fit", "1");
+  const cs = getComputedStyle(wrap), H = (window.visualViewport ? visualViewport.height : innerHeight) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const repH = rep && getComputedStyle(rep).display !== "none" ? rep.offsetHeight + parseFloat(cs.rowGap || 8) : 0;
+  const need = card.offsetHeight + repH, s = Math.min(1, H / need, W / card.offsetWidth);
+  wrap.style.setProperty("--fit", s < .995 ? Math.max(.6, s).toFixed(3) : "1");
+}
+let FIT_T = 0;
+const fitSoon = () => { cancelAnimationFrame(FIT_T); FIT_T = requestAnimationFrame(fitLogin); };
+addEventListener("resize", fitSoon);
+addEventListener("orientationchange", () => setTimeout(fitLogin, 250));
+if (window.visualViewport) visualViewport.addEventListener("resize", fitSoon);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
+
 /* ---------- Install MindForge as an app ---------- */
 let INSTALL = null;
 const UA = navigator.userAgent;
@@ -2156,6 +2178,7 @@ const IS_APP = () => matchMedia("(display-mode: standalone)").matches || navigat
 function refreshInstall(){
   const can = !IS_APP() && (!!INSTALL || IS_IOS || IS_MAC_SAFARI);
   document.querySelectorAll(".inst-btn").forEach(b => fadeShow(b, can));
+  setTimeout(fitSoon, 60); setTimeout(fitSoon, 600);
 }
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL = e; refreshInstall(); });
 window.addEventListener("appinstalled", () => { INSTALL = null; refreshInstall(); toast("Mind Forge is installed. Open it from your apps."); });
