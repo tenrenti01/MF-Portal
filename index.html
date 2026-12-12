@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F6F5">
+<title>Review Center Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F6F5;--card:#FFFFFF;--ink:#0F1F1B;--muted:#5A6A66;--faint:#8A9893;--line:#E1E8E6;
+  --teal:#0F766E;--teal-d:#0B5E58;--teal-soft:#E5F4F1;--teal-ink:#0B4F4A;
+  --red:#B42318;--red-soft:#FDECEA;--amber:#B54708;--amber-soft:#FEF3E2;
+  --sh-1:0 1px 2px rgba(15,31,27,.06),0 2px 6px rgba(15,31,27,.05);
+  --sh-2:0 1px 2px rgba(15,31,27,.06),0 10px 28px rgba(15,31,27,.09);
+  --sh-3:0 2px 4px rgba(15,31,27,.08),0 24px 60px rgba(15,31,27,.18);
+  --r:18px;--ease:cubic-bezier(.22,.8,.24,1);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg svg{width:100%;height:100%}
+.bg path{fill:none;stroke:var(--teal);stroke-width:1.2;opacity:.14;stroke-dasharray:2400;stroke-dashoffset:2400;animation:draw 5s var(--ease) forwards,drift 16s ease-in-out 5s infinite alternate}
+.bg path:nth-child(2){opacity:.1;animation-delay:.4s,5.4s}
+.bg path:nth-child(3){opacity:.08;animation-delay:.8s,5.8s}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes drift{to{transform:translateY(16px)}}
+.view{position:relative;z-index:1;display:none;opacity:0;transform:translateY(12px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.view.show{display:block}
+.view.in{opacity:1;transform:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2)}
+.tile{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#14968B,#0B5E58);color:#FFFFFF;font-size:22px;box-shadow:0 4px 12px rgba(15,118,110,.28)}
+.tile.sm{width:36px;height:36px;border-radius:11px;font-size:18px}
+.tile.soft{background:var(--teal-soft);color:var(--teal);box-shadow:none}
+.tile.gray{background:#EEF2F1;color:var(--muted);box-shadow:none}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--teal-soft);color:var(--teal-ink)}
+.pill.sm{font-size:11px;padding:2px 8px;vertical-align:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#FFFFFF;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap;transition:transform .2s var(--ease),box-shadow .25s var(--ease),background .25s,border-color .25s,color .25s}
+.btn i{font-size:18px}
+.btn:hover{border-color:#C9D5D2;box-shadow:var(--sh-1)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(180deg,#118377,#0F766E);border-color:#0D6A63;color:#FFFFFF;box-shadow:0 6px 16px rgba(15,118,110,.25)}
+.btn.primary:hover{background:linear-gradient(180deg,#0F766E,#0B5E58)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted);box-shadow:none}
+.btn.ghost:hover{background:#FFFFFF;border-color:var(--line);color:var(--ink)}
+.btn.wide{width:100%}
+.btn.busy{pointer-events:none;opacity:.8}
+.btn.busy i{display:none}
+.btn.busy::after{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.icon-btn{min-width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--muted);font-size:18px;transition:all .25s var(--ease)}
+.icon-btn:hover{color:var(--ink);box-shadow:var(--sh-1)}
+.icon-btn.danger:hover,.icon-btn.armed{color:var(--red);border-color:#F4C7C2;background:var(--red-soft)}
+.icon-btn.armed{padding:0 10px;font-size:12px;font-weight:600}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+.field{position:relative;margin-top:6px}
+.field>i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:18px;pointer-events:none}
+input,select{width:100%;height:46px;margin-top:6px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#FBFCFC;font-size:15px;font-weight:500;color:var(--ink);outline:none;transition:border-color .25s,box-shadow .25s,background .25s}
+.field input{margin-top:0;padding-left:40px;padding-right:46px}
+input:focus,select:focus{border-color:var(--teal);background:#FFFFFF;box-shadow:0 0 0 4px rgba(15,118,110,.12)}
+.eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:none;width:36px;height:36px;border-radius:9px;cursor:pointer;color:var(--faint);font-size:18px;display:grid;place-items:center}
+.eye:hover{color:var(--teal);background:var(--teal-soft)}
+.msg{min-height:20px;font-size:13px;font-weight:500;color:var(--red)}
+.form{display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.login-wrap{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px}
+.login{width:100%;max-width:420px;padding:32px 28px 26px}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.site{font-weight:800;font-size:20px;letter-spacing:-.01em;line-height:1.2}
+.sub{color:var(--muted);font-size:14px}
+.hint{margin:18px 0 0;text-align:center;color:var(--faint);font-size:13px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(20px,calc((100vw - 1120px)/2));background:var(--bg);border-bottom:1px solid var(--line)}
+.brand.sm{margin:0;gap:10px;font-weight:700;font-size:15px;min-width:0}
+.brand.sm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-actions{display:flex;gap:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+.hello{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.kicker{font-size:13px;font-weight:600;color:var(--teal)}
+h1{margin:2px 0 0;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-weight:800}
+h2{margin:6px 0 2px;font-size:20px;letter-spacing:-.01em;line-height:1.25}
+h3{margin:6px 0 0;font-size:17px;letter-spacing:-.01em;line-height:1.3}
+.stat{display:flex;align-items:center;gap:14px;padding:14px 18px}
+.big{font-size:34px;font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--teal)}
+.cap{font-size:13px;color:var(--muted)}
+.subjects{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+.subj{padding:18px;opacity:0;transform:translateY(10px);animation:rise .6s var(--ease) forwards;animation-delay:var(--d,0ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+.subj-head{display:flex;gap:14px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.grow{flex:1;min-width:0}
+.decks{display:grid;gap:2px}
+.deck{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;border:0;border-radius:12px;background:transparent;cursor:pointer;transition:background .25s var(--ease)}
+.deck:hover{background:var(--teal-soft)}
+.deck .t{display:block;font-weight:600;font-size:14.5px;line-height:1.35}
+.deck .c{display:block;font-size:12.5px;color:var(--muted)}
+.deck .go{font-size:18px;color:var(--faint);transition:transform .25s var(--ease),color .25s}
+.deck:hover .go{transform:translate(2px,-2px);color:var(--teal)}
+.deck.soon{cursor:default}
+.deck.soon:hover{background:#F6F8F8}
+.deck.soon:hover .go{transform:none;color:var(--faint)}
+.deck.loading .go{animation:spin .8s linear infinite}
+.empty{padding:40px 24px;text-align:center;display:grid;justify-items:center;gap:6px}
+.empty p{margin:0;color:var(--muted);max-width:400px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 14px}
+.tabs button{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#FFFFFF;cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);transition:all .3s var(--ease)}
+.tabs button i{font-size:18px}
+.tabs button.on{background:var(--teal);border-color:var(--teal);color:#FFFFFF;box-shadow:0 6px 16px rgba(15,118,110,.22)}
+.panel{padding:20px;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.panel.fade{opacity:0;transform:translateY(6px)}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.panel-head p{margin:2px 0 0}
+.head-actions{display:flex;gap:8px}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:680px}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);background:#F7F9F9;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.right{text-align:right;white-space:nowrap}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status.ok{background:var(--teal-soft);color:var(--teal-ink)}
+.status.off{background:var(--amber-soft);color:var(--amber)}
+.status.no{background:#EEF2F1;color:var(--muted)}
+.loading-row{display:flex;align-items:center;gap:10px;color:var(--muted);padding:24px}
+.spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid var(--teal);border-right-color:transparent;animation:spin .7s linear infinite}
+.modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(15,31,27,.38);opacity:0;transition:opacity .3s var(--ease)}
+.modal.show{display:flex}
+.modal.in{opacity:1}
+.sheet{width:100%;max-width:540px;max-height:calc(100vh - 40px);overflow:auto;padding:22px;box-shadow:var(--sh-3);transform:translateY(16px) scale(.98);transition:transform .35s var(--ease)}
+.modal.in .sheet{transform:none}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sheet-head h2{margin:0}
+.toast{position:fixed;left:50%;bottom:24px;z-index:30;transform:translate(-50%,20px);opacity:0;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:#0F1F1B;color:#FFFFFF;font-size:14px;font-weight:500;box-shadow:var(--sh-3);transition:all .35s var(--ease);pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.in{opacity:1;transform:translate(-50%,0)}
+.toast i{font-size:18px;color:#5EEAD4}
+.toast.bad i{color:#FDA29B}
+@media (max-width:640px){
+  .top-actions .btn span{display:none}
+  .top-actions .btn{padding:0 11px}
+  h1{font-size:25px}
+  .grid2{grid-template-columns:1fr}
+  .subjects{grid-template-columns:1fr}
+  .login{padding:26px 20px 22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .bg path{animation:none;stroke-dashoffset:0}
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-delay:0s!important}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <path d="M-60 640C260 520 520 800 860 650S1300 420 1520 560"/>
+    <path d="M-60 720C240 610 600 870 900 720S1290 520 1520 650"/>
+    <path d="M-60 210C300 90 640 330 980 190S1330 50 1520 150"/>
+  </svg>
+</div>
+
+<section class="view" id="v-login">
+  <div class="login-wrap">
+    <div class="card login">
+      <div class="brand">
+        <div class="tile"><i class="ti ti-flask"></i></div>
+        <div>
+          <div class="site" data-site>Review Center Portal</div>
+          <div class="sub">Sign in to open your learning materials</div>
+        </div>
+      </div>
+      <form id="f-login" class="form" novalidate>
+        <label>Email
+          <div class="field"><i class="ti ti-mail"></i><input id="l-email" type="email" autocomplete="username" placeholder="name@gmail.com"></div>
+        </label>
+        <label>Password
+          <div class="field"><i class="ti ti-lock"></i><input id="l-pass" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="eye" id="l-eye" aria-label="Show password"><i class="ti ti-eye"></i></button></div>
+        </label>
+        <div class="msg" id="l-msg" role="alert"></div>
+        <button class="btn primary wide" id="l-btn" type="submit"><span>Sign in</span><i class="ti ti-arrow-right"></i></button>
+      </form>
+      <p class="hint">Forgot your password? Ask your admin to reset it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-home">
+  <header class="top">
+    <div class="brand sm"><div class="tile sm"><i class="ti ti-flask"></i></div><span data-site>Review Center Portal</span></div>
+    <div class="top-actions">
+      <button class="btn ghost" id="b-admin" hidden><i class="ti ti-settings"></i><span>Admin</span></button>
+      <button class="btn ghost" id="b-pw"><i class="ti ti-lock-password"></i><span>Password</span></button>
+      <button class="btn ghost" id="b-out"><i class="ti ti-logout"></i><span>Sign out</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hello">
+      <div><div class="kicker">Welcome back</div><h1 id="h-name">Hi</h1></div>
+      <div class="card stat"><div class="tile"><i class="ti ti-books"></i></div><div><div class="big" id="h-count">0</div><div class="cap">materials open to you</div></div></div>
+    </div>
+    <div id="h-subjects" class="subjects"></div>
+  </main>
+</section>
+
+<section class="view" id="v-admin">
+  <header class="top">
+    <div class="brand sm"><div class="tile sm"><i class="ti ti-flask"></i></div><span data-site>Review Center Portal</span></div>
+    <div class="top-actions">
+      <button class="btn ghost" id="b-back"><i class="ti ti-arrow-left"></i><span>My materials</span></button>
+      <button class="btn ghost" id="b-out2"><i class="ti ti-logout"></i><span>Sign out</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="kicker">Admin</div>
+    <h1>Control panel</h1>
+    <p class="cap" style="margin:6px 0 0">Everything here saves straight to your Google Sheet.</p>
+    <div class="tabs" id="a-tabs">
+      <button data-t="students" class="on"><i class="ti ti-users"></i>Students</button>
+      <button data-t="access"><i class="ti ti-key"></i>Access</button>
+      <button data-t="materials"><i class="ti ti-presentation"></i>Materials</button>
+      <button data-t="logs"><i class="ti ti-history"></i>Activity</button>
+    </div>
+    <div class="card panel" id="a-panel"></div>
+  </main>
+</section>
+
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="sheet-head"><h2 id="m-title"></h2><button class="icon-btn" id="m-x" aria-label="Close"><i class="ti ti-x"></i></button></div>
+    <div id="m-body"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"><i class="ti ti-circle-check"></i><span></span></div>
+
+<script>
+const API = "__API_URL__";
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const ICONS = {PHARMCHEM:"ti-flask",BIOCHEM:"ti-dna",PCOG:"ti-leaf",MICROPARA:"ti-virus",PCOL:"ti-pill",PHARMACEUTICS:"ti-prescription",PHARCAL:"ti-calculator",HOSPCLIN:"ti-building-hospital",QAQC:"ti-checklist",PUBHEALTH:"ti-heartbeat"};
+
+let TOKEN = store.get("rcp_token");
+let ME = null, ADMIN = null, TAB = "students", current = null, toastTimer = null;
+
+async function call(action, data){
+  let res, j;
+  try {
+    res = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(Object.assign({action: action, token: TOKEN}, data || {}))});
+  } catch(e){ throw new Error("Can't reach the server. Check your internet and try again."); }
+  try { j = await res.json(); } catch(e){ throw new Error("The server sent an unexpected reply. Try again in a moment."); }
+  if (!j.ok) {
+    if (j.expired) signOutLocal("Your session ended. Please sign in again.");
+    throw new Error(j.error || "Something went wrong.");
+  }
+  return j;
+}
+
+function go(id){
+  const next = $("#v-" + id);
+  if (current === next) return;
+  const prev = current; current = next;
+  const show = () => { next.classList.add("show"); requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
+  if (prev){ prev.classList.remove("in"); setTimeout(() => { prev.classList.remove("show"); show(); }, 280); } else show();
+}
+function setSite(name){ if(!name) return; document.querySelectorAll("[data-site]").forEach(el => el.textContent = name); document.title = name; store.set("rcp_site", name); }
+function busy(btn, on){ if(!btn) return; btn.classList.toggle("busy", on); btn.disabled = on; }
+function toast(text, bad){
+  const t = $("#toast");
+  t.classList.toggle("bad", !!bad);
+  t.querySelector("i").className = "ti " + (bad ? "ti-alert-circle" : "ti-circle-check");
+  t.querySelector("span").textContent = text;
+  t.classList.add("in");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("in"), 3400);
+}
+function openModal(title, html, after){
+  $("#m-title").textContent = title; $("#m-body").innerHTML = html;
+  const m = $("#modal"); m.classList.add("show"); m.setAttribute("aria-hidden", "false");
+  requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add("in")));
+  if (after) after();
+  const f = m.querySelector("#m-body input, #m-body select"); if (f) setTimeout(() => f.focus(), 320);
+}
+function closeModal(){ const m = $("#modal"); if(!m.classList.contains("show")) return; m.classList.remove("in"); m.setAttribute("aria-hidden", "true"); setTimeout(() => m.classList.remove("show"), 300); }
+function countUp(el, n){ const t0 = performance.now(), d = 700; const step = t => { const p = Math.min(1, (t - t0) / d); el.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+function fmtD(iso){ if(!iso) return ""; const p = iso.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"}); }
+function emptyBox(icon, title, text){ return '<div class="empty"><div class="tile soft"><i class="ti ' + icon + '"></i></div><h3>' + title + '</h3><p>' + text + '</p></div>'; }
+
+$("#m-x").onclick = closeModal;
+$("#modal").addEventListener("mousedown", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+/* ---------- Sign in / out ---------- */
+$("#l-eye").onclick = () => { const i = $("#l-pass"); const show = i.type === "password"; i.type = show ? "text" : "password"; $("#l-eye i").className = "ti " + (show ? "ti-eye-off" : "ti-eye"); };
+$("#f-login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("#l-email").value.trim(), pw = $("#l-pass").value, msg = $("#l-msg");
+  msg.textContent = "";
+  if (!email || !pw){ msg.textContent = "Enter your email and password."; return; }
+  busy($("#l-btn"), true);
+  try {
+    const j = await call("login", {email: email, password: pw});
+    TOKEN = j.token; store.set("rcp_token", TOKEN); store.set("rcp_email", email);
+    $("#l-pass").value = "";
+    await loadHome();
+  } catch(err){ msg.textContent = err.message; }
+  finally { busy($("#l-btn"), false); }
+});
+function signOutLocal(msg){ TOKEN = null; ME = null; ADMIN = null; store.del("rcp_token"); closeModal(); go("login"); $("#l-msg").textContent = msg || ""; }
+async function signOut(){
+  const t = TOKEN; signOutLocal("");
+  if (t) { try { await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"logout", token:t})}); } catch(e){} }
+}
+$("#b-out").onclick = signOut;
+$("#b-out2").onclick = signOut;
+
+/* ---------- Student home ---------- */
+async function loadHome(){
+  const j = await call("home");
+  ME = j.user; setSite(j.site);
+  const first = (ME.name || "").split(" ")[0];
+  $("#h-name").textContent = first ? "Hi, " + first : "Welcome";
+  $("#b-admin").hidden = String(ME.role).toLowerCase() !== "admin";
+  go("home");
+  renderSubjects(j.subjects);
+}
+function renderSubjects(list){
+  const box = $("#h-subjects");
+  const n = list.reduce((a, s) => a + s.items.filter(m => m.ready).length, 0);
+  countUp($("#h-count"), n);
+  if (!list.length){
+    box.innerHTML = '<div class="card">' + emptyBox("ti-books", "No materials yet", "Your admin hasn't opened any materials for your account yet. Check back soon.") + '</div>';
+    return;
+  }
+  box.innerHTML = list.map((s, i) => {
+    const ready = s.items.filter(m => m.ready).length;
+    return '<article class="card subj" style="--d:' + (i * 70) + 'ms">' +
+      '<div class="subj-head"><div class="tile"><i class="ti ' + (ICONS[s.code.toUpperCase()] || "ti-book-2") + '"></i></div>' +
+      '<div class="grow"><span class="pill">' + esc(s.code) + ' · ' + ready + ' of ' + s.items.length + ' ready</span><h3>' + esc(s.name) + '</h3></div></div>' +
+      '<div class="decks">' + s.items.map(m =>
+        '<button class="deck' + (m.ready ? '' : ' soon') + '" data-id="' + esc(m.id) + '">' +
+        '<span class="tile ' + (m.ready ? 'soft' : 'gray') + ' sm"><i class="ti ti-presentation"></i></span>' +
+        '<span class="grow"><span class="t">' + esc(m.title) + '</span><span class="c">' + (m.ready ? 'Interactive deck' : 'Coming soon') + '</span></span>' +
+        '<i class="ti ' + (m.ready ? 'ti-arrow-up-right' : 'ti-clock') + ' go"></i></button>').join("") +
+      '</div></article>';
+  }).join("");
+}
+$("#h-subjects").addEventListener("click", async e => {
+  const b = e.target.closest(".deck"); if (!b) return;
+  if (b.classList.contains("soon")) { toast("This material is not uploaded yet."); return; }
+  if (b.classList.contains("loading")) return;
+  const w = window.open("", "_blank");
+  if (w) { try { w.document.write('<title>Opening...</title><body style="margin:0;height:100vh;display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;color:#0F766E;background:#F3F6F5">Opening your material...</body>'); } catch(x){} }
+  b.classList.add("loading");
+  try {
+    const j = await call("open", {id: b.dataset.id});
+    if (w && !w.closed) { try { w.opener = null; } catch(x){} w.location.href = j.url; } else window.location.href = j.url;
+  } catch(err){ if (w) { try { w.close(); } catch(x){} } toast(err.message, true); }
+  finally { b.classList.remove("loading"); }
+});
+
+$("#b-pw").onclick = () => openModal("Change password",
+  '<form id="f-pw" class="form"><label>Current password<input type="password" id="p-old" autocomplete="current-password"></label>' +
+  '<label>New password<input type="password" id="p-new" autocomplete="new-password" placeholder="At least 6 characters"></label>' +
+  '<div class="msg" id="p-msg"></div><button class="btn primary wide" id="p-btn"><i class="ti ti-check"></i><span>Save password</span></button></form>',
+  () => {
+    $("#f-pw").onsubmit = async e => {
+      e.preventDefault();
+      const o = $("#p-old").value, n = $("#p-new").value, m = $("#p-msg");
+      m.textContent = "";
+      if (!o || !n){ m.textContent = "Fill in both fields."; return; }
+      if (n.length < 6){ m.textContent = "Use at least 6 characters."; return; }
+      busy($("#p-btn"), true);
+      try { await call("changePassword", {oldPassword: o, newPassword: n}); closeModal(); toast("Password updated"); }
+      catch(err){ m.textContent = err.message; }
+      finally { busy($("#p-btn"), false); }
+    };
+  });
+
+/* ---------- Admin ---------- */
+$("#b-admin").onclick = () => {
+  TAB = "students";
+  document.querySelectorAll("#a-tabs button").forEach(x => x.classList.toggle("on", x.dataset.t === TAB));
+  go("admin"); loadAdmin();
+};
+$("#b-back").onclick = () => loadHome().catch(err => toast(err.message, true));
+$("#a-tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !ADMIN) return;
+  TAB = b.dataset.t;
+  document.querySelectorAll("#a-tabs button").forEach(x => x.classList.toggle("on", x === b));
+  renderAdmin();
+});
+async function loadAdmin(){
+  const p = $("#a-panel");
+  if (!ADMIN) p.innerHTML = '<div class="loading-row"><span class="spin"></span>Loading your Sheet...</div>';
+  try { ADMIN = await call("adminData"); renderAdmin(); }
+  catch(err){ p.innerHTML = '<div class="msg" style="padding:20px">' + esc(err.message) + '</div>'; }
+}
+function renderAdmin(){
+  const p = $("#a-panel"); p.classList.add("fade");
+  setTimeout(() => { p.innerHTML = ({students: rStudents, access: rAccess, materials: rMaterials, logs: rLogs})[TAB](); p.classList.remove("fade"); }, 180);
+}
+function head(pill, title, text, buttons){
+  return '<div class="panel-head"><div><span class="pill">' + pill + '</span><h2>' + title + '</h2><p class="cap">' + text + '</p></div><div class="head-actions">' + buttons + '</div></div>';
+}
+const reloadBtn = '<button class="btn" data-act="reload"><i class="ti ti-refresh"></i><span>Reload</span></button>';
+
+function rStudents(){
+  const u = ADMIN.users;
+  return head("Students · " + u.length, "Your people", "Pause someone to block them right away. Changes also show in the Users tab.",
+      reloadBtn + '<button class="btn primary" data-act="addUser"><i class="ti ti-plus"></i><span>Add student</span></button>') +
+    (u.length ? '<div class="table"><table><thead><tr><th>Name</th><th>Email</th><th>Batch</th><th>Status</th><th>Access until</th><th>Last sign-in</th><th></th></tr></thead><tbody>' +
+    u.map((x, i) => '<tr><td><b>' + esc(x.name || "No name") + '</b>' + (x.role.toLowerCase() === "admin" ? ' <span class="pill sm">Admin</span>' : '') + '</td>' +
+      '<td>' + esc(x.email) + '</td><td>' + esc(x.batch || "None") + '</td>' +
+      '<td>' + (!x.hasPassword ? '<span class="status off">No password</span>' : '<span class="status ' + (x.status.toLowerCase() === "active" ? "ok" : "off") + '">' + esc(x.status || "Not set") + '</span>') + '</td>' +
+      '<td>' + (x.until ? fmtD(x.until) : "No end date") + '</td><td>' + esc(x.last || "Never") + '</td>' +
+      '<td class="right"><button class="icon-btn" data-act="editUser" data-i="' + i + '" aria-label="Edit"><i class="ti ti-edit"></i></button></td></tr>').join("") +
+    '</tbody></table></div>' : emptyBox("ti-users", "No students yet", "Add your first student to give them a login."));
+}
+function whoLabel(w){
+  if (String(w).toUpperCase() === "ALL") return "Everyone";
+  const u = ADMIN.users.find(x => x.email === String(w).toLowerCase());
+  if (u) return u.name || u.email;
+  return String(w).indexOf("@") > -1 ? w : "Batch: " + w;
+}
+function whatLabel(w){
+  if (String(w).toUpperCase() === "ALL") return "All materials";
+  const s = ADMIN.subjects.find(x => x.code.toLowerCase() === String(w).toLowerCase());
+  if (s) return "Subject: " + s.name;
+  const m = ADMIN.materials.find(x => x.id.toLowerCase() === String(w).toLowerCase());
+  return m ? "Deck: " + m.title : w;
+}
+function rAccess(){
+  const a = ADMIN.access;
+  return head("Access · " + a.length + (a.length === 1 ? " rule" : " rules"), "Who can open what", "A student sees a deck when any rule matches their email, their batch, or Everyone.",
+      reloadBtn + '<button class="btn primary" data-act="addAccess"><i class="ti ti-plus"></i><span>Give access</span></button>') +
+    (a.length ? '<div class="table"><table><thead><tr><th>Who</th><th>What</th><th>From</th><th>Until</th><th>Note</th><th></th></tr></thead><tbody>' +
+    a.map((g, i) => '<tr><td><b>' + esc(whoLabel(g.who)) + '</b></td><td>' + esc(whatLabel(g.what)) + '</td>' +
+      '<td>' + (g.from ? fmtD(g.from) : "Any time") + '</td><td>' + (g.until ? fmtD(g.until) : "No end date") + '</td><td>' + esc(g.note) + '</td>' +
+      '<td class="right"><button class="icon-btn danger" data-act="delAccess" data-i="' + i + '" aria-label="Remove rule"><i class="ti ti-trash"></i></button></td></tr>').join("") +
+    '</tbody></table></div>' : emptyBox("ti-key", "No access rules yet", "Give a batch or a student access to a subject or a single deck."));
+}
+function rMaterials(){
+  const m = ADMIN.materials, ready = m.filter(x => x.ready).length, subj = {};
+  ADMIN.subjects.forEach(s => subj[s.code.toLowerCase()] = s.name);
+  return head("Materials · " + ready + " of " + m.length + " ready", "Your decks", "Add or edit decks in the Materials tab of your Google Sheet. Paste a deck's link in the Link column to make it open.", reloadBtn) +
+    '<div class="table"><table><thead><tr><th>ID</th><th>Title</th><th>Subject</th><th>Status</th><th>Link</th></tr></thead><tbody>' +
+    m.map(x => '<tr><td>' + esc(x.id) + '</td><td><b>' + esc(x.title) + '</b></td><td>' + esc(subj[x.subject.toLowerCase()] || x.subject) + '</td>' +
+      '<td><span class="status ' + (x.status.toLowerCase() === "live" ? "ok" : "no") + '">' + esc(x.status || "Not set") + '</span></td>' +
+      '<td>' + (x.ready ? '<span class="status ok">Ready</span>' : '<span class="status off">Not yet</span>') + '</td></tr>').join("") +
+    '</tbody></table></div>';
+}
+function rLogs(){
+  const l = ADMIN.logs;
+  return head("Activity · last " + l.length, "What happened", "Newest first. The full record is in the Logs tab.", reloadBtn) +
+    (l.length ? '<div class="table"><table><thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>' +
+    l.map(x => '<tr><td style="white-space:nowrap">' + esc(x.time) + '</td><td>' + esc(x.email) + '</td>' +
+      '<td><span class="status ' + (/fail|block/i.test(x.action) ? "off" : "ok") + '">' + esc(x.action) + '</span></td><td>' + esc(x.detail) + '</td></tr>').join("") +
+    '</tbody></table></div>' : emptyBox("ti-history", "No activity yet", "Sign-ins and opened decks will show up here."));
+}
+
+$("#a-panel").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act;
+  if (act === "addUser") userForm(null);
+  else if (act === "editUser") userForm(ADMIN.users[+b.dataset.i]);
+  else if (act === "addAccess") accessForm();
+  else if (act === "reload") { busy(b, true); await loadAdmin(); }
+  else if (act === "delAccess") {
+    if (!b.classList.contains("armed")) {
+      b.classList.add("armed"); b.innerHTML = '<i class="ti ti-trash"></i>Remove?';
+      setTimeout(() => { if (b.isConnected && b.classList.contains("armed")) { b.classList.remove("armed"); b.innerHTML = '<i class="ti ti-trash"></i>'; } }, 3500);
+      return;
+    }
+    b.innerHTML = '<span class="spin" style="width:14px;height:14px"></span>';
+    try { await call("deleteAccess", {access: ADMIN.access[+b.dataset.i]}); toast("Access removed"); await loadAdmin(); }
+    catch(err){ toast(err.message, true); b.classList.remove("armed"); b.innerHTML = '<i class="ti ti-trash"></i>'; }
+  }
+});
+
+function userForm(x){
+  const isNew = !x;
+  x = x || {role: "Student", status: "Active"};
+  const batches = [...new Set(ADMIN.users.map(u => u.batch).filter(Boolean))];
+  const opt = (v, cur) => '<option' + (String(cur).toLowerCase() === v.toLowerCase() ? ' selected' : '') + '>' + v + '</option>';
+  openModal(isNew ? "Add student" : "Edit " + (x.name || x.email),
+    '<form id="f-user" class="form">' +
+    '<div class="grid2"><label>Full name<input id="u-name" value="' + esc(x.name || "") + '" placeholder="Juan Dela Cruz"></label>' +
+    '<label>Email<input id="u-email" type="email" value="' + esc(x.email || "") + '" placeholder="name@gmail.com"></label></div>' +
+    '<div class="grid2"><label>Batch<input id="u-batch" list="dl-batch" value="' + esc(x.batch || "") + '" placeholder="Batch 1"><datalist id="dl-batch">' + batches.map(b => '<option value="' + esc(b) + '">').join("") + '</datalist></label>' +
+    '<label>Access until<input id="u-until" type="date" value="' + esc(x.until || "") + '"></label></div>' +
+    '<div class="grid2"><label>Role<select id="u-role">' + opt("Student", x.role) + opt("Admin", x.role) + '</select></label>' +
+    '<label>Status<select id="u-status">' + opt("Active", x.status) + opt("Paused", x.status) + '</select></label></div>' +
+    '<label>' + (isNew ? "Password" : "New password") + '<input id="u-pass" type="text" autocomplete="off" placeholder="' + (isNew ? "At least 6 characters" : "Leave blank to keep the current one") + '"></label>' +
+    '<div class="msg" id="u-msg"></div>' +
+    '<button class="btn primary wide" id="u-btn"><i class="ti ti-check"></i><span>' + (isNew ? "Add student" : "Save changes") + '</span></button></form>',
+    () => {
+      $("#f-user").onsubmit = async e => {
+        e.preventDefault();
+        const d = {row: x.row || 0, name: $("#u-name").value.trim(), email: $("#u-email").value.trim(), batch: $("#u-batch").value.trim(),
+                   until: $("#u-until").value, role: $("#u-role").value, status: $("#u-status").value, password: $("#u-pass").value};
+        const m = $("#u-msg"); m.textContent = "";
+        if (!/^\S+@\S+\.\S+$/.test(d.email)){ m.textContent = "Enter a valid email."; return; }
+        if (isNew && d.password.length < 6){ m.textContent = "Give a password of at least 6 characters."; return; }
+        if (!isNew && d.password && d.password.length < 6){ m.textContent = "The new password needs at least 6 characters."; return; }
+        busy($("#u-btn"), true);
+        try { await call("saveUser", {user: d}); closeModal(); toast(isNew ? "Student added" : "Changes saved"); await loadAdmin(); }
+        catch(err){ m.textContent = err.message; }
+        finally { busy($("#u-btn"), false); }
+      };
+    });
+}
+function accessForm(){
+  const batches = [...new Set(ADMIN.users.map(u => u.batch).filter(Boolean))];
+  openModal("Give access",
+    '<form id="f-acc" class="form">' +
+    '<label>Who<select id="a-who"><option value="ALL">Everyone</option>' +
+    (batches.length ? '<optgroup label="Batches">' + batches.map(b => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join("") + '</optgroup>' : '') +
+    '<optgroup label="Students">' + ADMIN.users.map(u => '<option value="' + esc(u.email) + '">' + esc(u.name || u.email) + ' · ' + esc(u.email) + '</option>').join("") + '</optgroup></select></label>' +
+    '<label>What<select id="a-what"><option value="ALL">All materials</option>' +
+    '<optgroup label="Whole subject">' + ADMIN.subjects.map(s => '<option value="' + esc(s.code) + '">' + esc(s.name) + '</option>').join("") + '</optgroup>' +
+    '<optgroup label="One deck">' + ADMIN.materials.map(m => '<option value="' + esc(m.id) + '">' + esc(m.title) + '</option>').join("") + '</optgroup></select></label>' +
+    '<div class="grid2"><label>From<input type="date" id="a-from"></label><label>Until<input type="date" id="a-until"></label></div>' +
+    '<label>Note<input id="a-note" placeholder="Enrolled for the March review"></label>' +
+    '<div class="msg" id="a-msg"></div>' +
+    '<button class="btn primary wide" id="a-btn"><i class="ti ti-key"></i><span>Give access</span></button></form>',
+    () => {
+      $("#f-acc").onsubmit = async e => {
+        e.preventDefault();
+        const d = {who: $("#a-who").value, what: $("#a-what").value, from: $("#a-from").value, until: $("#a-until").value, note: $("#a-note").value.trim()};
+        const m = $("#a-msg"); m.textContent = "";
+        if (d.from && d.until && d.until < d.from){ m.textContent = "Until must be on or after From."; return; }
+        busy($("#a-btn"), true);
+        try { await call("saveAccess", {access: d}); closeModal(); toast("Access given"); await loadAdmin(); }
+        catch(err){ m.textContent = err.message; }
+        finally { busy($("#a-btn"), false); }
+      };
+    });
+}
+
+/* ---------- Start ---------- */
+$("#l-email").value = store.get("rcp_email") || "";
+setSite(store.get("rcp_site"));
+(async () => {
+  if (API.indexOf("http") !== 0) { go("login"); $("#l-msg").textContent = "The portal is not connected to its Sheet yet."; return; }
+  if (TOKEN) { try { await loadHome(); return; } catch(e){} }
+  go("login");
+  call("ping").then(j => setSite(j.site)).catch(() => {});
+})();
+</script>
+</body>
+</html>
