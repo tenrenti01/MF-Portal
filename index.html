@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#E3F1EE">
+<meta name="theme-color" content="#FFFFFF">
 <title>Mind Forge</title>
 <meta name="description" content="Mind Forge Review Center: interactive 3D pharmacy board review decks, one login.">
 <meta name="application-name" content="Mind Forge">
@@ -21,7 +21,7 @@
 <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
 <style>
 :root{
-  --bg:#E3F1EE;--card:#FFFFFF;--ink:#13302B;--ink2:#3A5550;--muted:#5C7671;--faint:#93AAA5;--line:#DCEBE7;
+  --bg:#FFFFFF;--card:#FFFFFF;--ink:#13302B;--ink2:#3A5550;--muted:#5C7671;--faint:#93AAA5;--line:#DCEBE7;
   --teal:#13A58C;--teal-d:#0C7F6E;--teal-dd:#08594E;--teal-soft:#DBF3EC;--teal-ink:#08594E;
   --grad:linear-gradient(140deg,#34D2AE 0%,#13A58C 48%,#0B6D60 100%);
   --deep:linear-gradient(150deg,#16A189 0%,#0B6D60 55%,#05515E 100%);
@@ -74,7 +74,7 @@ button,input,select{font:inherit;color:inherit}
 @media (max-width:640px){.intro-sub{font-size:11px}.intro-tag{font-size:17px}}
 
 /* opening a deck */
-.launch{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(227,241,238,.97);opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility .45s}
+.launch{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(255,255,255,.97);opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility .45s}
 .launch.in{opacity:1;visibility:visible}
 .launch-inner{display:grid;justify-items:center;gap:12px;text-align:center;padding:0 24px;transform:translateY(12px) scale(.98);transition:transform .55s var(--ease)}
 .launch.in .launch-inner{transform:none}
@@ -94,7 +94,7 @@ button,input,select{font:inherit;color:inherit}
 html,body{transition:background-color .8s var(--ease)}
 .bg .b1,.bg .b2{transition:opacity .8s var(--ease)}
 html.on-login,html.on-login body{background:#FFFFFF}
-.on-login .bg .b2{opacity:0}
+.bg .b2{opacity:0}
 /* sign-in screen: replay the opening */
 .replay{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:6;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px 0 6px;border:0;border-radius:999px;background:#FFFFFF;box-shadow:var(--sh-2);font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .6s var(--ease),transform .6s var(--ease),visibility .6s,box-shadow .3s var(--ease)}
 .replay i{width:36px;height:36px;border-radius:50%;background:var(--grad);color:#FFFFFF;display:grid;place-items:center;font-size:18px}
@@ -109,6 +109,8 @@ html.on-login:not(.intro-on) .replay:hover{box-shadow:var(--sh-3);transform:tran
 }
 .bg .dots{position:absolute;inset:0;background-image:radial-gradient(circle at 17px 17px,rgba(40,170,150,.18) 0 1.2px,transparent 1.75px);background-size:34px 34px;opacity:0;transition:opacity .7s var(--ease)}
 #dotfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+html.dots-live .bg .dots{opacity:0!important;transition:none}
+html.dots-snap .bg .dots{transition:none}
 .nointro .bg .dots,.dots-on .bg .dots{opacity:1}
 .bg .mol{display:none;position:absolute;right:-40px;top:90px;width:520px;height:520px;opacity:.5;fill:#F3FAF8;stroke:#BFDDD6;stroke-width:2;animation:floaty 14s ease-in-out infinite alternate}
 @keyframes floaty{to{transform:translateY(18px) rotate(4deg)}}
@@ -920,7 +922,7 @@ async function call(action, data){
 function go(id){
   const next = $("#v-" + id), R = document.documentElement;
   R.classList.toggle("on-login", id === "login");
-  if (!R.classList.contains("intro-on")) setTheme(id === "login" ? "#FFFFFF" : "#E3F1EE");
+  if (!R.classList.contains("intro-on")) setTheme("#FFFFFF");
   if (current === next) return;
   const prev = current; current = next;
   const show = () => { next.classList.add("show"); requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
@@ -958,7 +960,7 @@ $("#f-login").addEventListener("submit", async e => {
   const email = $("#l-email").value.trim(), pw = $("#l-pass").value, msg = $("#l-msg");
   msg.textContent = "";
   if (!email || !pw){ msg.textContent = "Enter your email and password."; return; }
-  busy($("#l-btn"), true); DOTS.start($("#l-btn"));
+  busy($("#l-btn"), true); DOTS.start($("#v-login .login-card"));
   try {
     const j = await call("login", {email: email, password: pw});
     TOKEN = j.token; store.set("rcp_token", TOKEN); store.set("rcp_email", email);
@@ -1613,7 +1615,7 @@ function openViewer(url, title, id){
 }
 function closeViewer(){
   if (!VIEW) return;
-  setTheme("#E3F1EE");
+  setTheme("#FFFFFF");
   VIEW = null; wmStop();
   const fsOn = document.fullscreenElement || document.webkitFullscreenElement;
   if (fsOn){ try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(e){} }
@@ -2519,7 +2521,7 @@ const INTRO = (() => {
     else { S.muted = true; store.set("mf_sound", "off"); if (eng) eng.ambOut(.4); setTimeout(() => S.ac && S.ac.suspend(), 450); }
     sPill();
   }
-  const pageTheme = () => root.classList.contains("on-login") ? "#FFFFFF" : "#E3F1EE";
+  const pageTheme = () => "#FFFFFF";
   function cleanup(){ if (intro && intro.isConnected) intro.remove(); if (cv && cv.isConnected) cv.remove(); }
   function run(holdForData){
     intro = $("#intro"); cv = $("#fx"); const inner = $("#intro-inner");
@@ -2562,30 +2564,89 @@ const INTRO = (() => {
   return { start, replay, ready(){ if (eng) eng.allowEnd(); } };
 })();
 
-/* ---------- Background dots that ripple while something is processing (sign-in) ---------- */
+/* ---------- Background dots while signing in: they glide off the grid, revolve around the card, then glide back ---------- */
 const DOTS = (() => {
-  const GRID = 34; let cv = null, ctx = null, raf = 0, on = false, t0 = 0, ox = 0, oy = 0, W = 0, H = 0, DPR = 1, k = 0;
-  function frame(){
-    const t = (performance.now() - t0) / 1000; k += ((on ? 1 : 0) - k) * .08;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#13A58C";
-    const cols = Math.ceil(W / GRID), rows = Math.ceil(H / GRID);
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const x = GRID / 2 + c * GRID, y = GRID / 2 + r * GRID, d = Math.hypot(x - ox, y - oy);
-      const w = Math.pow(Math.max(0, Math.cos(((d - t * 320) / 240) * Math.PI * 2)), 10) * Math.exp(-d / 1100) * k;
-      if (w < .03) continue;
-      ctx.globalAlpha = .12 + .5 * w; ctx.beginPath(); ctx.arc(x, y, 1.4 + 2.8 * w, 0, 6.2832); ctx.fill();
+  const GRID = 34, IN = 1300, OUT = 1100, STAG = .5, SPACING = 11, RINGS = 6, M0 = 18, MSTEP = 15;
+  let cv = null, ctx = null, raf = 0, W = 0, H = 0, DPR = 1, N = 0, live = false;
+  let gx, gy, dl, rg, s0, rings = [], g = 0, target = 0, last = 0, t0 = 0;
+  const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  /* a point on a rounded rectangle around the card, by distance s along its edge */
+  function rr(R, s){
+    const { x0, y0, x1, y1, r } = R, lw = x1 - x0 - 2 * r, lh = y1 - y0 - 2 * r, q = Math.PI * r / 2;
+    s = ((s % R.P) + R.P) % R.P;
+    if (s < lw) return [x0 + r + s, y0]; s -= lw;
+    if (s < q) { const a = -Math.PI / 2 + s / r; return [x1 - r + Math.cos(a) * r, y0 + r + Math.sin(a) * r]; } s -= q;
+    if (s < lh) return [x1, y0 + r + s]; s -= lh;
+    if (s < q) { const a = s / r; return [x1 - r + Math.cos(a) * r, y1 - r + Math.sin(a) * r]; } s -= q;
+    if (s < lw) return [x1 - r - s, y1]; s -= lw;
+    if (s < q) { const a = Math.PI / 2 + s / r; return [x0 + r + Math.cos(a) * r, y1 - r + Math.sin(a) * r]; } s -= q;
+    if (s < lh) return [x0, y1 - r - s]; s -= lh;
+    const a = Math.PI + s / r; return [x0 + r + Math.cos(a) * r, y0 + r + Math.sin(a) * r];
+  }
+  function setup(el){
+    W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    const b = el.getBoundingClientRect(), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 28, cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    rings = [];
+    for (let i = 0; i < RINGS; i++) {
+      const m = M0 + i * MSTEP, R = { x0: b.left - m, y0: b.top - m, x1: b.right + m, y1: b.bottom + m, r: rad + m };
+      R.P = 2 * (R.x1 - R.x0 - 2 * R.r) + 2 * (R.y1 - R.y0 - 2 * R.r) + 2 * Math.PI * R.r;
+      R.cap = Math.floor(R.P / SPACING); R.v = (i % 2 ? -1 : 1) * (120 - i * 12); rings.push(R);
     }
-    if (on || k > .02) raf = requestAnimationFrame(frame); else { ctx.clearRect(0, 0, W, H); raf = 0; }
+    /* the grid dots, nearest to the card first */
+    const cols = Math.ceil(W / GRID), rows = Math.ceil(H / GRID), pts = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const x = GRID / 2 + c * GRID, y = GRID / 2 + r * GRID, dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
+      pts.push({ x, y, d: Math.hypot(dx, dy), a: Math.atan2(y - cy, x - cx) });
+    }
+    pts.sort((p, q) => p.d - q.d);
+    N = pts.length; gx = new Float32Array(N); gy = new Float32Array(N); dl = new Float32Array(N); rg = new Int16Array(N).fill(-1); s0 = new Float32Array(N);
+    const maxD = pts.length ? pts[pts.length - 1].d + 1 : 1;
+    let k = 0;
+    rings.forEach((R, ri) => {
+      const grp = pts.slice(k, k + R.cap).map((p, j) => ({ p, idx: k + j })); if (!grp.length) return;
+      const step = R.P / grp.length, slots = [];
+      for (let j = 0; j < grp.length; j++) { const s = j * step, [px, py] = rr(R, s); slots.push({ s, a: Math.atan2(py - cy, px - cx) }); }
+      grp.sort((u, v) => u.p.a - v.p.a); slots.sort((u, v) => u.a - v.a);
+      grp.forEach((o, j) => { rg[o.idx] = ri; s0[o.idx] = slots[j].s; });
+      k += grp.length;
+    });
+    pts.forEach((p, i) => { gx[i] = p.x; gy[i] = p.y; dl[i] = STAG * (p.d / maxD); });
+  }
+  function frame(now){
+    const dt = Math.min(64, now - last); last = now;
+    g = target > g ? Math.min(1, g + dt / IN) : Math.max(0, g - dt / OUT);
+    const t = (now - t0) / 1000;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#28AA96";
+    for (let i = 0; i < N; i++) {
+      let x = gx[i], y = gy[i], r = 1.45, a = .18;
+      if (rg[i] >= 0) {
+        const p = Math.max(0, Math.min(1, g * (1 + STAG) - dl[i])), e = ease(p);
+        if (e > 0) {
+          const R = rings[rg[i]], [ox, oy] = rr(R, s0[i] + R.v * t);
+          x += (ox - x) * e; y += (oy - y) * e; r += .75 * e; a += (.42 + .12 * Math.sin(t * 3 + i)) * e;
+        }
+      }
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (target === 0 && g === 0) { finish(); return; }
+    raf = requestAnimationFrame(frame);
+  }
+  /* hand the dots back to the plain background (same spots, so it is seamless) */
+  function finish(){
+    live = false; raf = 0; const R = document.documentElement;
+    R.classList.add("dots-snap"); R.classList.remove("dots-live"); void cv.offsetWidth;
+    ctx.clearRect(0, 0, cv.width, cv.height); requestAnimationFrame(() => R.classList.remove("dots-snap"));
   }
   return {
     start(el){
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || !el) return;
       if (!cv){ cv = document.createElement("canvas"); cv.id = "dotfx"; cv.setAttribute("aria-hidden", "true"); const bg = document.querySelector(".bg"); bg.parentNode.insertBefore(cv, bg.nextSibling); ctx = cv.getContext("2d"); }
-      W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-      const r = el ? el.getBoundingClientRect() : null; ox = r ? r.left + r.width / 2 : W / 2; oy = r ? r.top + r.height / 2 : H / 2;
-      if (!on){ on = true; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(frame); }
+      target = 1;
+      if (!live) { live = true; g = 0; setup(el); t0 = last = performance.now(); frame(last); document.documentElement.classList.add("dots-live"); }
     },
-    stop(){ on = false; }
+    stop(){ target = 0; }
   };
 })();
 function afterIntro(){ INTRO.ready(); }
