@@ -2088,40 +2088,42 @@ function makeSfx(ac){
   const tone = (t, f, type, peak, a, rel, dry, w, det) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det || 0; env(g, t, a, peak, rel); o.connect(g); send(g, dry, w); o.start(t); o.stop(t + a + rel + .05); };
   return {
     master,
-    /* a point of light is born in the dark */
+    /* the first sparks: a soft rising glass tone with a few twinkles (nothing low) */
     birth(t){
-      const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(660, t + .9);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .6); g.gain.exponentialRampToValueAtTime(.0001, t + 2); o.connect(g); send(g, .6, .8); o.start(t); o.stop(t + 2.1);
-      const s = ac.createOscillator(), sg = ac.createGain(); s.type = "sine"; s.frequency.value = 55; sg.gain.setValueAtTime(.0001, t); sg.gain.exponentialRampToValueAtTime(.25, t + .7); sg.gain.exponentialRampToValueAtTime(.0001, t + 2.2); s.connect(sg); send(sg, .9, .2); s.start(t); s.stop(t + 2.3);
-      this.sparkles(t + .2, .6, 10, 2640);
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(1320, t + .9);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .5); g.gain.exponentialRampToValueAtTime(.0001, t + 1.8); o.connect(g); send(g, .6, .8); o.start(t); o.stop(t + 1.9);
+      this.sparkles(t + .1, .7, 12, 2640);
     },
-    /* the light bursts outward into the two seas */
-    spread(t, dur){ this.whoosh(t, dur, 2600, 240, .11); this.sparkles(t, dur * .8, 30, 990); },
-    /* the dark sea: a low warm pad with a slow ocean wash */
+    /* the burst out to the seas: an airy high whoosh and sparkles */
+    spread(t, dur){ this.air(t, dur, 7000, 2600, .05); this.sparkles(t, dur * .8, 30, 1320); },
+    /* the seas: only sparse high twinkles, no hum or drone */
     ambience(t){
-      const out = ac.createGain(); out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(1, t + 2.2); send(out, .8, .5);
-      const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 650; lp.connect(out);
-      [[110, 0, "triangle", .36], [164.81, 4, "sine", .27], [220, -5, "sine", .2], [277.18, 3, "sine", .11]].forEach(([f, d, ty, v]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = f; o.detune.value = d; g.gain.value = v; o.connect(g); g.connect(lp); o.start(t); o.stop(t + 30); });
-      const s = noise(t, 30), bp = ac.createBiquadFilter(), wg = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
-      bp.type = "bandpass"; bp.frequency.value = 520; bp.Q.value = .6; wg.gain.value = .24; lfo.frequency.value = .2; lg.gain.value = .15;
-      lfo.connect(lg); lg.connect(wg.gain); lfo.start(t); lfo.stop(t + 30); s.connect(bp); bp.connect(wg); wg.connect(out);
+      const out = ac.createGain(); out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(1, t + 1.2); send(out, .7, .8);
+      const k = [1, 1.125, 1.25, 1.5, 1.667, 2];
+      for (let i = 0; i < 70; i++) {
+        const at = t + i * .17 + Math.random() * .12, o = ac.createOscillator(), g = ac.createGain();
+        o.type = "sine"; o.frequency.value = 1760 * k[(Math.random() * k.length) | 0]; env(g, at, .01, .022 + Math.random() * .022, .5 + Math.random() * .4);
+        o.connect(g); g.connect(out); o.start(at); o.stop(at + 1);
+      }
       return out;
     },
+    /* high, airy noise sweep (no low rumble) */
+    air(t, dur, f0, f1, peak){ const s = noise(t, dur + .1), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.Q.value = .7; hp.frequency.setValueAtTime(f0, t); hp.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(hp); hp.connect(g); send(g, .7, .6); },
     whoosh(t, dur, f0, f1, peak){ const s = noise(t, dur + .1), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = "bandpass"; bp.Q.value = 1.3; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(bp); bp.connect(g); send(g, .8, .5); },
     sparkles(t, dur, count, lo){ const k = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5, 3]; for (let i = 0; i < count; i++) tone(t + Math.pow(Math.random(), .85) * dur, lo * k[(Math.random() * k.length) | 0], "sine", .014 + Math.random() * .018, .004, .25 + Math.random() * .4, .45, .8); },
     /* particles stream into the logo: sparkles and a soft rising chime (no rumble) */
-    morph(t, dur){ this.sparkles(t + .1, dur, 60, 1320); [1320, 1480, 1760, 1980, 2217, 2640].forEach((f, i) => tone(t + dur * (.12 + .14 * i), f, "sine", .035, .01, 1.1, .5, .8)); },
+    morph(t, dur){ this.sparkles(t + .1, dur, 90, 1320); [1320, 1480, 1760, 1980, 2217, 2640].forEach((f, i) => tone(t + dur * (.12 + .14 * i), f, "sine", .07, .01, 1.2, .5, .8)); },
     /* the logo becomes solid: a soft swell sucked in, a deep thump and a warm chord */
     form(t){
-      const s = noise(t - .7, .72), lp = ac.createBiquadFilter(), sg = ac.createGain(); lp.type = "lowpass"; lp.frequency.setValueAtTime(350, t - .7); lp.frequency.exponentialRampToValueAtTime(5200, t); sg.gain.setValueAtTime(.0001, t - .7); sg.gain.exponentialRampToValueAtTime(.12, t - .02); sg.gain.linearRampToValueAtTime(.0001, t + .03); s.connect(lp); lp.connect(sg); send(sg, .7, .4);
-      const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(44, t + .9); env(g, t, .015, .38, 1.3); o.connect(g); send(g, .9, .25); o.start(t); o.stop(t + 1.5);
-      [220, 277.18, 329.63, 440, 554.37].forEach((f, i) => tone(t + .02 * i, f, i < 2 ? "triangle" : "sine", .045, .22, 2.6, .6, .7, i % 2 ? 4 : -4));
+      const s = noise(t - .7, .72), lp = ac.createBiquadFilter(), sg = ac.createGain(); lp.type = "highpass"; lp.frequency.setValueAtTime(1800, t - .7); lp.frequency.exponentialRampToValueAtTime(6500, t); sg.gain.setValueAtTime(.0001, t - .7); sg.gain.exponentialRampToValueAtTime(.07, t - .02); sg.gain.linearRampToValueAtTime(.0001, t + .03); s.connect(lp); lp.connect(sg); send(sg, .7, .4);
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(90, t + .35); env(g, t, .01, .22, .45); o.connect(g); send(g, .9, .25); o.start(t); o.stop(t + .6);
+      [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => tone(t + .02 * i, f, "sine", .04, .2, 2.4, .6, .7, i % 2 ? 4 : -4));
     },
     /* daylight: an airy rising chord */
     swell(t, dur){
-      const lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = "lowpass"; lp.Q.value = 2; lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(5000, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.17, t + dur * .75); g.gain.exponentialRampToValueAtTime(.0001, t + dur + 1.4); lp.connect(g); send(g, .7, .8);
-      [329.63, 440, 554.37, 659.25, 880].forEach((f, i) => { const o = ac.createOscillator(), og = ac.createGain(); o.type = "sawtooth"; o.frequency.value = f; o.detune.value = i % 2 ? 7 : -7; og.gain.value = .11; o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + 1.5); });
-      this.whoosh(t, dur, 300, 3600, .12);
+      const lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = "lowpass"; lp.Q.value = .7; lp.frequency.setValueAtTime(1200, t); lp.frequency.exponentialRampToValueAtTime(6000, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.17, t + dur * .75); g.gain.exponentialRampToValueAtTime(.0001, t + dur + 1.4); lp.connect(g); send(g, .7, .8);
+      [659.25, 880, 1108.73, 1318.51, 1760].forEach((f, i) => { const o = ac.createOscillator(), og = ac.createGain(); o.type = "sine"; o.frequency.value = f; o.detune.value = i % 2 ? 7 : -7; og.gain.value = .22; o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + 1.5); });
+      this.air(t, dur, 1500, 6000, .07);
     },
     /* the glow passing over the logo and name */
     shimmer(t, dur){ const s = noise(t, dur + .1), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.setValueAtTime(3000, t); hp.frequency.exponentialRampToValueAtTime(9000, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.11, t + dur * .5); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(hp); hp.connect(g); send(g, .6, .6); this.sparkles(t, dur * .9, 22, 2640); },
@@ -2133,7 +2135,7 @@ function makeSfx(ac){
       const s = noise(t, .04), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = 6000; env(g, t, .001, .07, .03); s.connect(hp); hp.connect(g); send(g, .6, .2);
     },
     /* the logo dissolves and the dots scatter */
-    scatter(t){ this.whoosh(t, 1.3, 2600, 320, .1); this.sparkles(t, 1.2, 28, 1760); }
+    scatter(t){ this.air(t, 1.3, 3000, 7000, .05); this.sparkles(t, 1.2, 28, 1760); }
   };
 }
 
@@ -2338,9 +2340,14 @@ function MFIntro(o){
         hole.addColorStop(0, "rgba(0,0,0,1)"); hole.addColorStop(1, "rgba(0,0,0,0)");
         ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = hole; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
         const rim = ctx.createRadialGradient(W / 2, H / 2, R * .3, W / 2, H / 2, Math.max(1, R * .95));
-        rim.addColorStop(0, "rgba(236,252,248,0)"); rim.addColorStop(.6, "rgba(236,252,248,.32)"); rim.addColorStop(1, "rgba(236,252,248,0)");
+        rim.addColorStop(0, "rgba(255,255,255,0)"); rim.addColorStop(.6, "rgba(255,255,255,.35)"); rim.addColorStop(1, "rgba(255,255,255,0)");
         ctx.globalAlpha = 1 - b; ctx.fillStyle = rim; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
       }
+    }
+    /* daylight is pure white; it gives way to the page background only while the dots scatter */
+    if (b > 0) {
+      const wA = 1 - ease(clamp01((t - E.scatter) / Math.max(1, (T.scatterStagger + T.scatter) * .85)));
+      if (wA > 0) { ctx.globalCompositeOperation = "destination-over"; ctx.globalAlpha = wA; ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
     }
     const X = new Float32Array(N), Y = new Float32Array(N), Rr = new Float32Array(N), Aa = new Float32Array(N), C = new Uint8Array(N * 3), G = new Float32Array(N).fill(1);
     const SPAN = FAR - NEAR, spd = .32 * tt, em = clamp01((t - E.scatter) / 260);
@@ -2493,9 +2500,9 @@ const INTRO = (() => {
     if (!on) { cleanup(); return; }
     try {
       eng = MFIntro({ stage: intro, canvas: cv, inner, timing: MF_TIMING, holdForData: true, sound: () => sOn() ? S : null,
-        onBright(){ intro.classList.add("light"); setTheme("#E3F1EE"); },
+        onBright(){ intro.classList.add("light"); setTheme("#FFFFFF"); },
         onScatter(){ intro.classList.add("gone"); try { sessionStorage.setItem("mf_intro", "1"); } catch(e){} },
-        onReveal(){ cv.classList.add("under"); root.classList.add("reveal"); root.classList.remove("intro-on"); intro.style.pointerEvents = "none"; setTimeout(() => { if (intro.isConnected) intro.remove(); root.classList.remove("reveal"); }, 1300); },
+        onReveal(){ setTheme("#E3F1EE"); cv.classList.add("under"); root.classList.add("reveal"); root.classList.remove("intro-on"); intro.style.pointerEvents = "none"; setTimeout(() => { if (intro.isConnected) intro.remove(); root.classList.remove("reveal"); }, 1300); },
         onDots(){ root.classList.add("dots-on"); },
         onEnd(){ eng.stop(); cleanup(); if (S.ac) setTimeout(() => { try { S.ac.close(); } catch(e){} }, 4500); } });
       eng.init(); intro.classList.add("live"); eng.play(0);
