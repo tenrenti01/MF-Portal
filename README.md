@@ -1,6 +1,6 @@
-# rc-portal
+# MindForge (rc-portal)
 
-Review Center Portal: a login page where students open the learning materials they have access to.
+MindForge: a login page where students open the learning materials they have access to.
 
 ## Files
 - `index.html` — the whole portal (login, student home, admin control panel). Served by GitHub Pages.
