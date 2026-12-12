@@ -381,6 +381,9 @@ html.booking,html.booking body{overflow:hidden}
 .sh-inner b{font-size:22px;font-weight:800;font-style:italic;letter-spacing:-.01em}
 .sh-inner p{margin:0;color:rgba(255,255,255,.66);font-size:14px}
 .sh-inner .btn{margin-top:14px}
+.sh-clip{display:inline-flex !important;align-items:center;gap:7px;margin-top:4px !important;padding:6px 13px;border-radius:999px;background:#13231F;color:#7FE0D3 !important;font-size:12.5px !important;font-weight:600;opacity:0;transform:translateY(6px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.sh-clip.on{opacity:1;transform:none}
+.sh-clip i{font-size:15px}
 @media print{html.viewing body>*{display:none!important}html.viewing body::after{content:"Printing MindForge lessons is not allowed.";display:block;padding:48px;font:600 20px sans-serif;color:#000}}
 
 .empty{padding:40px 24px;text-align:center;display:grid;justify-items:center;gap:6px}
@@ -711,6 +714,7 @@ html.viewing,html.viewing body{overflow:hidden}
     <div class="sh-ico"><i class="ti ti-eye-off"></i></div>
     <b>Lesson hidden</b>
     <p id="sh-why">The screen may be captured.</p>
+    <p class="sh-clip" id="sh-clip"><i class="ti ti-clipboard-x"></i>Your clipboard was cleared.</p>
     <p>Screenshots and recordings of MindForge lessons are not allowed.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn primary" id="sh-go"><i class="ti ti-player-play"></i><span>Continue lesson</span></button><button class="btn ghost" id="sh-close"><i class="ti ti-arrow-left"></i><span>Close lesson</span></button></div>
   </div>
@@ -1486,6 +1490,7 @@ function shieldOn(why){
   $("#sh-why").textContent = SHIELD_MSG[why] || SHIELD_MSG.keys;
   if (SHIELD_ON) return;
   SHIELD_ON = true;
+  const cn = $("#sh-clip"); if (cn) cn.classList.remove("on");
   const s = $("#shield"); s.classList.add("on"); s.setAttribute("aria-hidden", "false");
 }
 function shieldOff(){
@@ -1495,7 +1500,7 @@ function shieldOff(){
   setTimeout(() => { try { $("#vw-frame").contentWindow.focus(); } catch(e){} }, 60);
 }
 function shieldReset(){ SHIELD_ON = false; const s = $("#shield"); s.classList.remove("on"); s.setAttribute("aria-hidden", "true"); }
-$("#sh-go").onclick = shieldOff;
+$("#sh-go").onclick = () => { const w = wipeClipboard(); Promise.resolve(w).finally(shieldOff); };
 $("#sh-close").onclick = () => closeViewer();
 function captureKey(e){
   const k = e.key || "", c = e.code || "", low = k.length === 1 ? k.toLowerCase() : "", mod = e.ctrlKey || e.metaKey;
@@ -1507,7 +1512,18 @@ function captureKey(e){
   if (k === "F12" || (mod && e.shiftKey && /^[ijc]$/.test(low)) || (e.metaKey && e.altKey && /^[ijc]$/.test(low)) || (mod && low === "u")) return "tools";
   return "";
 }
-function wipeClipboard(){ try { navigator.clipboard.writeText("Screenshots of MindForge lessons are not allowed.").catch(() => {}); } catch(e){} }
+function wipeClipboard(){
+  try {
+    return navigator.clipboard.writeText("Screenshots of MindForge lessons are not allowed.").then(() => {
+      const n = $("#sh-clip"); if (n){ n.classList.add("on"); }
+      return true;
+    }).catch(() => false);
+  } catch(e){ return Promise.resolve(false); }
+}
+/* whatever a screenshot tool put on the clipboard is replaced as soon as the student comes back to the lesson */
+window.addEventListener("focus", () => { if (SHIELD_ON) setTimeout(wipeClipboard, 60); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && SHIELD_ON) setTimeout(wipeClipboard, 60); });
+$("#shield").addEventListener("pointerdown", () => { if (SHIELD_ON) wipeClipboard(); });
 window.addEventListener("keydown", e => {
   if (!VIEW) return;
   const w = captureKey(e); if (!w) return;
