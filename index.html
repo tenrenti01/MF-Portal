@@ -2093,31 +2093,35 @@ function mfSchedule(T){
   return s;
 }
 
-/* ---------- sounds (made in the browser, no sound files) ---------- */
-function makeSfx(ac){
-  const master = ac.createGain(); master.gain.value = .85;
+/* ---------- sounds (made in the browser, no sound files) ----------
+   MF_SOUND = volume of each sound in percent (100 = as designed). The tuner's "Copy settings" gives a new MF_SOUND line. */
+const MF_SOUND = {master:100, birth:100, spread:100, sea:100, fly:100, solid:100, daylight:100, shimmer:100, ting:35, scatter:100};
+function makeSfx(ac, levels){
+  let LV = Object.assign({}, MF_SOUND, levels || {}), cur = "master";
+  const master = ac.createGain(); master.gain.value = .85 * LV.master / 100;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
   master.connect(comp); comp.connect(ac.destination);
   const verb = ac.createConvolver(), n = Math.floor(ac.sampleRate * 2.6), ir = ac.createBuffer(2, n, ac.sampleRate);
   for (let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); }
   verb.buffer = ir; const wet = ac.createGain(); wet.gain.value = .8; verb.connect(wet); wet.connect(master);
   const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const send = (node, dry, w) => { const a = ac.createGain(); a.gain.value = dry; node.connect(a); a.connect(master); if (w) { const b = ac.createGain(); b.gain.value = w; node.connect(b); b.connect(verb); } };
+  const send = (node, dry, w) => { const p = ac.createGain(); p.gain.value = (LV[cur] == null ? 100 : LV[cur]) / 100; node.connect(p); const a = ac.createGain(); a.gain.value = dry; p.connect(a); a.connect(master); if (w) { const b = ac.createGain(); b.gain.value = w; p.connect(b); b.connect(verb); } };
   const noise = (t, dur) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; s.start(t, Math.random()); s.stop(t + dur); return s; };
   const env = (g, t, a, peak, rel) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + rel); };
   const tone = (t, f, type, peak, a, rel, dry, w, det) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det || 0; env(g, t, a, peak, rel); o.connect(g); send(g, dry, w); o.start(t); o.stop(t + a + rel + .05); };
   return {
     master,
+    setLevels(l){ LV = Object.assign({}, MF_SOUND, l || {}); master.gain.setTargetAtTime(.85 * LV.master / 100, ac.currentTime, .05); },
     /* the first sparks: a soft rising glass tone with a few twinkles (nothing low) */
-    birth(t){
+    birth(t){ cur = "birth";
       const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(1320, t + .9);
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .5); g.gain.exponentialRampToValueAtTime(.0001, t + 1.8); o.connect(g); send(g, .6, .8); o.start(t); o.stop(t + 1.9);
       this.sparkles(t + .1, .7, 12, 2640);
     },
     /* the burst out to the seas: an airy high whoosh and sparkles */
-    spread(t, dur){ this.air(t, dur, 7000, 2600, .05); this.sparkles(t, dur * .8, 30, 1320); },
+    spread(t, dur){ cur = "spread"; this.air(t, dur, 7000, 2600, .05); this.sparkles(t, dur * .8, 30, 1320); },
     /* the seas: only sparse high twinkles, no hum or drone */
-    ambience(t){
+    ambience(t){ cur = "sea";
       const out = ac.createGain(); out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(1, t + 1.2); send(out, .7, .8);
       const k = [1, 1.125, 1.25, 1.5, 1.667, 2];
       for (let i = 0; i < 70; i++) {
@@ -2132,30 +2136,30 @@ function makeSfx(ac){
     whoosh(t, dur, f0, f1, peak){ const s = noise(t, dur + .1), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = "bandpass"; bp.Q.value = 1.3; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(bp); bp.connect(g); send(g, .8, .5); },
     sparkles(t, dur, count, lo){ const k = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5, 3]; for (let i = 0; i < count; i++) tone(t + Math.pow(Math.random(), .85) * dur, lo * k[(Math.random() * k.length) | 0], "sine", .014 + Math.random() * .018, .004, .25 + Math.random() * .4, .45, .8); },
     /* particles stream into the logo: sparkles and a soft rising chime (no rumble) */
-    morph(t, dur){ this.sparkles(t + .1, dur, 90, 1320); [1320, 1480, 1760, 1980, 2217, 2640].forEach((f, i) => tone(t + dur * (.12 + .14 * i), f, "sine", .07, .01, 1.2, .5, .8)); },
+    morph(t, dur){ cur = "fly"; this.sparkles(t + .1, dur, 90, 1320); [1320, 1480, 1760, 1980, 2217, 2640].forEach((f, i) => tone(t + dur * (.12 + .14 * i), f, "sine", .07, .01, 1.2, .5, .8)); },
     /* the logo becomes solid: a soft swell sucked in, a deep thump and a warm chord */
-    form(t){
+    form(t){ cur = "solid";
       const s = noise(t - .7, .72), lp = ac.createBiquadFilter(), sg = ac.createGain(); lp.type = "highpass"; lp.frequency.setValueAtTime(1800, t - .7); lp.frequency.exponentialRampToValueAtTime(6500, t); sg.gain.setValueAtTime(.0001, t - .7); sg.gain.exponentialRampToValueAtTime(.07, t - .02); sg.gain.linearRampToValueAtTime(.0001, t + .03); s.connect(lp); lp.connect(sg); send(sg, .7, .4);
       const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(90, t + .35); env(g, t, .01, .22, .45); o.connect(g); send(g, .9, .25); o.start(t); o.stop(t + .6);
       [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => tone(t + .02 * i, f, "sine", .04, .2, 2.4, .6, .7, i % 2 ? 4 : -4));
     },
     /* daylight: an airy rising chord */
-    swell(t, dur){
+    swell(t, dur){ cur = "daylight";
       const lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = "lowpass"; lp.Q.value = .7; lp.frequency.setValueAtTime(1200, t); lp.frequency.exponentialRampToValueAtTime(6000, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.17, t + dur * .75); g.gain.exponentialRampToValueAtTime(.0001, t + dur + 1.4); lp.connect(g); send(g, .7, .8);
       [659.25, 880, 1108.73, 1318.51, 1760].forEach((f, i) => { const o = ac.createOscillator(), og = ac.createGain(); o.type = "sine"; o.frequency.value = f; o.detune.value = i % 2 ? 7 : -7; og.gain.value = .22; o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + 1.5); });
       this.air(t, dur, 1500, 6000, .07);
     },
     /* the glow passing over the logo and name */
-    shimmer(t, dur){ const s = noise(t, dur + .1), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.setValueAtTime(3000, t); hp.frequency.exponentialRampToValueAtTime(9000, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.11, t + dur * .5); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(hp); hp.connect(g); send(g, .6, .6); this.sparkles(t, dur * .9, 22, 2640); },
+    shimmer(t, dur){ cur = "shimmer"; const s = noise(t, dur + .1), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.setValueAtTime(3000, t); hp.frequency.exponentialRampToValueAtTime(9000, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.11, t + dur * .5); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(hp); hp.connect(g); send(g, .6, .6); this.sparkles(t, dur * .9, 22, 2640); },
     /* the TING: a bright bell with a long ring */
-    ting(t){
+    ting(t){ cur = "ting";
       const f = 1760;
       [[1, .48, 3.6], [2.0, .11, 1.7], [2.76, .2, 2.0], [5.40, .09, .9], [8.93, .045, .5]].forEach(([m, a, d]) => tone(t, f * m, "sine", a, .002, d, .8, .6));
       tone(t, f * 1.004, "sine", .17, .002, 3.0, .5, .55);
       const s = noise(t, .04), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = 6000; env(g, t, .001, .07, .03); s.connect(hp); hp.connect(g); send(g, .6, .2);
     },
     /* the logo dissolves and the dots scatter */
-    scatter(t){ this.air(t, 1.3, 3000, 7000, .05); this.sparkles(t, 1.2, 28, 1760); }
+    scatter(t){ cur = "scatter"; this.air(t, 1.3, 3000, 7000, .05); this.sparkles(t, 1.2, 28, 1760); }
   };
 }
 
@@ -2501,7 +2505,7 @@ const INTRO = (() => {
   const S = { ac: null, fx: null, muted: store.get("mf_sound") === "off" };
   let eng = null, intro = null, cv = null, running = false;
   const sOn = () => !!(S.ac && S.ac.state === "running" && !S.muted);
-  function sInit(){ if (S.ac || S.muted) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { S.ac = new C(); S.fx = makeSfx(S.ac); } catch(e){ S.ac = null; } }
+  function sInit(){ if (S.ac || S.muted) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { S.ac = new C(); S.fx = makeSfx(S.ac, MF_SOUND); } catch(e){ S.ac = null; } }
   function sPill(){
     const b = $("#ic-snd"); if (!b) return;
     const st = S.muted ? "off" : sOn() ? "on" : "ask"; b.dataset.st = st;
