@@ -334,7 +334,7 @@ html.booking,html.booking body{overflow:hidden}
 .bk-stack::before,.bk-stack::after{content:"";position:absolute;inset:0;border-radius:4px 24px 24px 24px;background:#FFFFFF;box-shadow:0 10px 24px rgba(0,40,35,.08)}
 .bk-stack::before{transform:translate(10px,10px);background:#F4FAF8}
 .bk-stack::after{transform:translate(5px,5px);background:#FAFDFC}
-.pg{position:absolute;inset:0;z-index:1;border-radius:4px 24px 24px 24px;background:#FFFFFF;box-shadow:0 18px 40px rgba(0,40,35,.12);padding:30px 34px 80px;display:grid;grid-template-columns:auto 1fr;gap:20px 34px;align-items:center;transform-origin:0 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.pg{position:absolute;inset:0;z-index:1;border-radius:4px 24px 24px 24px;background:#FFFFFF;box-shadow:0 18px 40px rgba(0,40,35,.12);padding:30px 34px 80px;display:grid;grid-template-columns:auto 1fr;gap:20px 34px;align-items:center;overflow:hidden}
 .pg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:26px;background:linear-gradient(90deg,rgba(0,40,35,.08),rgba(0,40,35,0));pointer-events:none}
 .pg-art{position:relative;width:240px;height:220px;border-radius:32px;overflow:hidden;background:var(--deep);box-shadow:0 22px 40px rgba(11,99,89,.30);display:grid;place-items:center;animation:artBob 6s ease-in-out infinite alternate}
 @keyframes artBob{to{transform:translateY(-6px) rotate(-1deg)}}
@@ -357,6 +357,21 @@ html.booking,html.booking body{overflow:hidden}
 .pg-nav button:active{transform:scale(.92)}
 .pg-nav button:disabled{opacity:.35;cursor:default}
 
+/* page curl */
+.book-panel{overflow:hidden}
+.bk-stack{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.bk-stack>.pg{z-index:1}
+.leaf{position:absolute;inset:0;z-index:3;pointer-events:none}
+.face{position:absolute;inset:0;overflow:hidden;transform-origin:0 0}
+.face.fr{border-radius:4px 24px 24px 24px}
+.face.bk{border-radius:24px 4px 24px 24px}
+.face .pg{box-shadow:none}
+.face .shd{position:absolute;inset:0;pointer-events:none;z-index:6}
+.pgback{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 33px,#E4F0ED 33px 34px),linear-gradient(90deg,#EDF6F4 0%,#FFFFFF 32%,#F6FBFA 100%)}
+.cast{position:absolute;inset:0;z-index:2;pointer-events:none;display:none;border-radius:4px 24px 24px 24px}
+/* once a card has floated in, it never replays its entrance (so filters can glide it instead) */
+.folder.seen,.fc.seen{animation:none;opacity:1;transform:none}
+.fc.seen:hover{transform:translateY(-5px)}
 /* capture shield */
 .shield{position:fixed;inset:0;z-index:48;display:grid;place-items:center;padding:24px;background:#000000;opacity:0;visibility:hidden;transition:opacity .8s var(--ease),visibility .8s}
 .shield.on{opacity:1;visibility:visible;transition:none}
@@ -959,28 +974,81 @@ function fitTitles(){
 let fitTimer = null;
 window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitTitles, 150); });
 
+/* Filtering never teleports anything: cards that leave fade out first, then everything that stays
+   glides to its new place (measure before, measure after, animate the difference). */
+let FLT = 0;
+function fltAnims(el){ return el.getAnimations().filter(a => a.id === "flt"); }
 function applyFilter(){
   if (!HOME.list.length) return;
+  const run = ++FLT;
   const q = HOME.q.trim().toLowerCase(), c = HOME.chip, ro = HOME.readyOnly;
+  const want = new Map();
   let f = 0, decks = 0;
   document.querySelectorAll("#h-feature .fc[data-id]").forEach(el => {
     const ok = (c === "all" || el.dataset.mod === c) && (!q || el.dataset.q.indexOf(q) > -1);
-    fadeShow(el, ok); if (ok) f++;
+    want.set(el, ok); if (ok) f++;
   });
   document.querySelectorAll("#h-subjects .folder").forEach(fd => {
     const s = HOME.list.find(x => x.code === fd.dataset.mod); if (!s) return;
     const items = s.items.filter(m => (!q || String(m.title).toLowerCase().indexOf(q) > -1) && (!ro || m.ready));
     const ok = (c === "all" || s.code === c) && items.length > 0;
-    fadeShow(fd, ok); if (ok) decks += items.length;
+    want.set(fd, ok); if (ok) decks += items.length;
     fd.querySelectorAll(".fsheet").forEach(sh => sh.classList.toggle("dim", !!(q || ro) && !items.some(m => m.id === sh.dataset.id)));
   });
   const anyReady = !!document.querySelector("#h-feature .fc[data-id]");
   const showFeat = !anyReady || f > 0;
-  fadeShow($("#h-feat-head"), showFeat); fadeShow($("#h-feature"), showFeat);
+  want.set($("#h-feat-head"), showFeat); want.set($("#h-feature"), showFeat);
+  want.set($("#h-none"), decks === 0);
   $("#h-feat-n").textContent = f ? f + (f === 1 ? " deck" : " decks") : "";
   $("#h-all-n").textContent = decks ? decks + (decks === 1 ? " deck" : " decks") : "";
-  fadeShow($("#h-none"), decks === 0);
+
+  /* anything caught halfway through an earlier fade continues from where it is */
+  const nowOp = new Map();
+  want.forEach((show, el) => {
+    const as = fltAnims(el);
+    if (as.length){ nowOp.set(el, parseFloat(getComputedStyle(el).opacity)); as.forEach(a => a.cancel()); }
+    if (show && !el.classList.contains("hide") && nowOp.has(el)) el.animate([{opacity: nowOp.get(el)}, {opacity: 1}], {duration: 320, easing: EASE});
+  });
+  const leaving = [], entering = [];
+  want.forEach((show, el) => { const hid = el.classList.contains("hide"); if (!show && !hid) leaving.push(el); if (show && hid) entering.push(el); });
+  if (!leaving.length && !entering.length) return;
+
+  const glide = () => {
+    if (run !== FLT) return;
+    const tops = ["#h-feat-head", "#h-feature", "#h-all", "#h-subjects", "#h-none", "#h-main .foot"].map(s => $(s)).filter(Boolean);
+    const kids = [...document.querySelectorAll("#h-feature .fc[data-id], #h-subjects .folder")];
+    const all = tops.concat(kids);
+    const vis = el => !el.classList.contains("hide");
+    const first = new Map();
+    all.forEach(el => { if (vis(el)) first.set(el, el.getBoundingClientRect()); });
+    all.forEach(el => el.getAnimations().filter(a => a.id === "glide").forEach(a => a.cancel()));
+    leaving.forEach(el => { el.classList.add("hide"); fltAnims(el).forEach(a => a.cancel()); });
+    entering.forEach(el => el.classList.remove("hide"));
+    const last = new Map();
+    all.forEach(el => { if (vis(el)) last.set(el, el.getBoundingClientRect()); });
+    const delta = el => { const a = first.get(el), b = last.get(el); return a && b ? [a.left - b.left, a.top - b.top] : null; };
+    all.forEach(el => {
+      let d = delta(el); if (!d) return;
+      if (kids.includes(el)){ const pd = delta(el.parentElement); if (pd){ d = [d[0] - pd[0], d[1] - pd[1]]; } }
+      if (Math.abs(d[0]) < .5 && Math.abs(d[1]) < .5) return;
+      const a = el.animate([{transform: "translate(" + d[0].toFixed(1) + "px," + d[1].toFixed(1) + "px)"}, {transform: "none"}], {duration: 700, easing: EASE});
+      a.id = "glide";
+    });
+    entering.forEach((el, i) => {
+      el.animate([{opacity: 0, transform: "translateY(14px) scale(.95)"}, {opacity: 1, transform: "none"}], {duration: 620, delay: 160 + i * 50, easing: EASE, fill: "backwards"});
+    });
+  };
+  if (leaving.length){
+    leaving.forEach(el => {
+      const a = el.animate([{opacity: nowOp.has(el) ? nowOp.get(el) : 1, transform: "none"}, {opacity: 0, transform: "scale(.94)"}], {duration: 280, easing: "ease", fill: "forwards"});
+      a.id = "flt";
+    });
+    setTimeout(glide, 290);
+  } else glide();
 }
+$("#h-main").addEventListener("animationend", e => {
+  if (e.animationName === "riseIn" && e.target.matches && e.target.matches(".folder, .fc")) e.target.classList.add("seen");
+});
 $("#h-chips").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return;
   HOME.chip = b.dataset.c;
@@ -1068,35 +1136,150 @@ function pageHtml(s, k){
     '<div class="pg-actions">' + (m.ready ? '<button class="btn primary deck" data-open="' + k + '"><i class="ti ti-player-play"></i><span>Open deck</span></button>' : '<button class="btn off" disabled><i class="ti ti-clock"></i><span>Coming soon</span></button>') + '</div></div>' +
     '<div class="pg-nav"><button data-step="-1" aria-label="Previous deck"' + (k === 0 ? ' disabled' : '') + '><i class="ti ti-chevron-left"></i></button><span>' + (k + 1) + ' / ' + n + '</span><button data-step="1" aria-label="Next deck"' + (k === n - 1 ? ' disabled' : '') + '><i class="ti ti-chevron-right"></i></button></div></article>';
 }
+/* Page curl, same method as the Batch 2007 yearbook: the page folds along the line halfway
+   between its corner and your finger; the folded part shows the paper's back, with shading. */
+const PEEL = {busy: false, pending: null};
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, easeOut = t => 1 - Math.pow(1 - t, 3);
+const peelPoly = pts => pts.length < 3 ? "polygon(0 0,0 0,0 0)" : "polygon(" + pts.map(p => p[0].toFixed(2) + "px " + p[1].toFixed(2) + "px").join(",") + ")";
+function clipPoly(P, fn){ const o = []; for (let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length], fa = fn(a), fb = fn(b); if (fa >= 0) o.push(a); if ((fa >= 0) !== (fb >= 0)){ const t = fa / (fa - fb); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return o; }
+function polyArea(P){ let s = 0; for (let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s / 2); }
+function peelGrad(px, py, nx, ny, w, h, stops){
+  const th = Math.atan2(nx, -ny), L = Math.abs(w * nx) + Math.abs(h * ny), sx = w / 2 - nx * L / 2, sy = h / 2 - ny * L / 2, s0 = (px - sx) * nx + (py - sy) * ny;
+  return "linear-gradient(" + th.toFixed(4) + "rad," + stops.map(s => s[1] + " " + (s0 + s[0]).toFixed(1) + "px").join(",") + ")";
+}
+function peelConstrain(x, y, cy, W, H){
+  const Dd = Math.hypot(W, H); let dx = x, dy = y - cy, d = Math.hypot(dx, dy);
+  if (d > W){ x = dx * W / d; y = cy + dy * W / d; }
+  const by = H - cy; dx = x; dy = y - by; d = Math.hypot(dx, dy);
+  if (d > Dd){ x = dx * Dd / d; y = by + dy * Dd / d; }
+  return [x, y];
+}
+function renderPeel(P, fx, fy){
+  const W = P.W, H = P.H, cy = P.cy, fr = P.fr, bk = P.bk, cast = P.cast;
+  [fx, fy] = peelConstrain(fx, fy, cy, W, H);
+  const dx = W - fx, dy = cy - fy, len = Math.hypot(dx, dy);
+  if (len < .5){ fr.style.visibility = "visible"; fr.style.clipPath = "none"; fr.lastElementChild.style.background = "none"; bk.style.visibility = "hidden"; cast.style.display = "none"; return [fx, fy]; }
+  const nx = dx / len, ny = dy / len, mx = (W + fx) / 2, my = (cy + fy) / 2, nm = nx * mx + ny * my;
+  const side = p => (p[0] - mx) * nx + (p[1] - my) * ny, RECT = [[0, 0], [W, 0], [W, H], [0, H]];
+  const rem = clipPoly(RECT, p => -side(p)), cut = clipPoly(RECT, side);
+  fr.style.visibility = polyArea(rem) > 1 ? "visible" : "hidden";
+  fr.style.clipPath = peelPoly(rem);
+  bk.style.visibility = polyArea(cut) > 1 ? "visible" : "hidden";
+  bk.style.clipPath = peelPoly(cut.map(p => [W - p[0], p[1]]));
+  const A = 1 - 2 * nx * nx, B = 2 * nx * ny, D = 1 - 2 * ny * ny;
+  bk.style.transform = "matrix(" + [-A, B, -B, D, W * A + 2 * nx * nm, -B * W + 2 * ny * nm].map(v => v.toFixed(5)).join(",") + ")";
+  const k1 = Math.min(1, len / (W * .22)) * Math.min(1, Math.max(0, fx + W) / (W * .3));
+  fr.lastElementChild.style.background = peelGrad(mx, my, -nx, -ny, W, H, [[0, "rgba(0,40,35," + (.2 * k1).toFixed(3) + ")"], [W * .1, "rgba(0,40,35,0)"]]);
+  bk.lastElementChild.style.background = peelGrad(W - mx, my, -nx, ny, W, H, [[0, "rgba(0,40,35," + (.32 * k1).toFixed(3) + ")"], [W * .03, "rgba(255,255,255," + (.55 * k1).toFixed(3) + ")"], [W * .15, "rgba(0,40,35," + (.12 * k1).toFixed(3) + ")"], [W * .5, "rgba(0,40,35,0)"]]);
+  cast.style.display = "block";
+  cast.style.background = peelGrad(mx, my, nx, ny, W, H, [[0, "rgba(0,30,26," + (.38 * k1).toFixed(3) + ")"], [W * .24, "rgba(0,30,26,0)"]]);
+  return [fx, fy];
+}
+function animPeel(P, from, to, dur, ease, arc){
+  return new Promise(res => {
+    if (dur <= 0){ renderPeel(P, to.x, to.y); return res(); }
+    const t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / (dur * 1000)), e = ease(t);
+      renderPeel(P, from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e + arc * Math.sin(Math.PI * e));
+      if (t < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+function makePage(k){ const t = document.createElement("div"); t.innerHTML = pageHtml(BOOK.s, k); return t.firstChild; }
+/* s = 1: the current page lifts off to show the next one.  s = -1: the previous page comes back over the current one. */
+function peelStart(to, s, cy){
+  PEEL.busy = true;
+  const stack = $("#bk-stack"), cur = stack.querySelector(".pg.cur") || makePage(BOOK.k);
+  const r = stack.getBoundingClientRect(), W = r.width, H = r.height;
+  const top = s > 0 ? cur : makePage(to), under = s > 0 ? makePage(to) : cur;
+  top.classList.remove("cur"); under.classList.remove("cur");
+  const cast = document.createElement("div"); cast.className = "cast";
+  const leaf = document.createElement("div"); leaf.className = "leaf";
+  const fr = document.createElement("div"); fr.className = "face fr";
+  const bk = document.createElement("div"); bk.className = "face bk"; bk.innerHTML = '<div class="pgback"></div><i class="shd"></i>';
+  fr.appendChild(top); fr.insertAdjacentHTML("beforeend", '<i class="shd"></i>');
+  leaf.appendChild(fr); leaf.appendChild(bk);
+  stack.innerHTML = ""; stack.appendChild(under); stack.appendChild(cast); stack.appendChild(leaf);
+  const P = {leaf: leaf, fr: fr, bk: bk, cast: cast, top: top, under: under, W: W, H: H, cy: cy, s: s, to: to};
+  renderPeel(P, s > 0 ? W : -W, cy);
+  return P;
+}
+function peelFinish(P, done){
+  const stack = $("#bk-stack");
+  const keep = done ? (P.s > 0 ? P.under : P.top) : (P.s > 0 ? P.top : P.under);
+  stack.innerHTML = ""; keep.classList.add("cur"); stack.appendChild(keep);
+  PEEL.busy = false;
+  if (!BOOK){ PEEL.pending = null; return; }
+  if (done) BOOK.k = P.to;
+  setBookTabs(BOOK.k);
+  if (PEEL.pending != null){ const k = PEEL.pending; PEEL.pending = null; bookPage(k, true); }
+}
+function setBookTabs(k){
+  const tabs = document.querySelectorAll("#bk-tabs .bk-tab");
+  tabs.forEach((t, i) => { t.classList.toggle("on", i === k); t.setAttribute("aria-selected", i === k); });
+  if (tabs[k]){ const row = $("#bk-tabs"); row.scrollTo({left: tabs[k].offsetLeft - 20, behavior: "smooth"}); }
+}
 function bookPage(k, animate){
   if (!BOOK) return;
-  const s = BOOK.s, n = s.items.length;
+  const n = BOOK.s.items.length;
   k = Math.max(0, Math.min(n - 1, k));
-  const dir = k > BOOK.k ? 1 : -1;
-  if (animate && k === BOOK.k) return;
-  BOOK.k = k;
-  document.querySelectorAll("#bk-tabs .bk-tab").forEach((t, i) => { t.classList.toggle("on", i === k); t.setAttribute("aria-selected", i === k); });
-  const tab = document.querySelectorAll("#bk-tabs .bk-tab")[k];
-  if (tab){ const row = $("#bk-tabs"); row.scrollTo({left: tab.offsetLeft - 20, behavior: "smooth"}); }
-  const stack = $("#bk-stack");
-  stack.querySelectorAll(".pg:not(.cur)").forEach(p => p.remove());
-  const old = stack.querySelector(".pg.cur");
-  const tmp = document.createElement("div"); tmp.innerHTML = pageHtml(s, k);
-  const neo = tmp.firstChild; neo.classList.add("cur");
-  if (!old || !animate){ if (old) old.remove(); stack.appendChild(neo); return; }
-  old.classList.remove("cur");
-  if (dir > 0){
-    stack.insertBefore(neo, old);
-    neo.animate([{opacity: .55, transform: "translateX(8px)"}, {opacity: 1, transform: "none"}], {duration: 800, easing: EASE});
-    const a = old.animate([{transform: "rotateY(0deg)", filter: "brightness(1)"}, {transform: "rotateY(-118deg)", filter: "brightness(.82)"}], {duration: 800, easing: "cubic-bezier(.5,.05,.25,1)", fill: "forwards"});
-    a.onfinish = () => old.remove();
-  } else {
-    stack.appendChild(neo);
-    old.animate([{opacity: 1}, {opacity: .55}], {duration: 800, easing: EASE, fill: "forwards"});
-    const a = neo.animate([{transform: "rotateY(-118deg)", filter: "brightness(.82)"}, {transform: "rotateY(0deg)", filter: "brightness(1)"}], {duration: 800, easing: "cubic-bezier(.5,.05,.25,1)"});
-    a.onfinish = () => old.remove();
+  if (!animate || BOOK.k < 0){
+    BOOK.k = k; setBookTabs(k);
+    const stack = $("#bk-stack"); stack.innerHTML = ""; const p = makePage(k); p.classList.add("cur"); stack.appendChild(p);
+    return;
   }
+  if (PEEL.busy){ PEEL.pending = k; return; }
+  if (k === BOOK.k) return;
+  const s = k > BOOK.k ? 1 : -1;
+  setBookTabs(k);
+  const H = $("#bk-stack").getBoundingClientRect().height;
+  const P = peelStart(k, s, H), W = P.W;
+  const dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1;
+  const path = s > 0 ? [{x: W - 1, y: H - 1}, {x: -W, y: H}] : [{x: -W, y: H}, {x: W - 1, y: H - 1}];
+  animPeel(P, path[0], path[1], dur, easeIO, -H * .16).then(() => peelFinish(P, true));
 }
+/* drag the page with a finger or the mouse: it curls with you, and finishes or falls back when you let go */
+let PD = null;
+$("#bk-stack").addEventListener("pointerdown", e => {
+  if (!BOOK || PEEL.busy || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest("button, a")) return;
+  PD = {id: e.pointerId, x0: e.clientX, y0: e.clientY, act: false, h: [[performance.now(), e.clientX]]};
+});
+$("#bk-stack").addEventListener("pointermove", e => {
+  if (!PD || e.pointerId !== PD.id) return;
+  const dx = e.clientX - PD.x0, dy = e.clientY - PD.y0;
+  PD.h.push([performance.now(), e.clientX]); if (PD.h.length > 6) PD.h.shift();
+  if (!PD.act){
+    if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
+    const s = dx < 0 ? 1 : -1, to = BOOK.k + s;
+    if (PEEL.busy || to < 0 || to >= BOOK.s.items.length){ PD = null; return; }
+    const r = $("#bk-stack").getBoundingClientRect();
+    const P = peelStart(to, s, (PD.y0 - r.top) < r.height / 2 ? 0 : r.height);
+    Object.assign(PD, {act: true, s: s, P: P, x0: e.clientX, y0: e.clientY, base: s > 0 ? P.W : -P.W});
+    try { $("#bk-stack").setPointerCapture(e.pointerId); } catch(_){}
+  }
+  const c = renderPeel(PD.P, PD.base + 2 * (e.clientX - PD.x0), PD.P.cy + (e.clientY - PD.y0));
+  PD.fx = c[0]; PD.fy = c[1];
+});
+function endPeelDrag(e){
+  if (!PD || e.pointerId !== PD.id) return;
+  const d = PD; PD = null;
+  if (!d.act) return;
+  const W = d.P.W;
+  if (d.fx === undefined){ d.fx = d.base; d.fy = d.P.cy; }
+  const h = d.h, v = (h[h.length - 1][1] - h[0][1]) / Math.max(16, h[h.length - 1][0] - h[0][0]);
+  const p = d.s > 0 ? (W - d.fx) / (2 * W) : (d.fx + W) / (2 * W), vm = d.s > 0 ? -v : v;
+  let done = vm > .45 ? true : vm < -.45 ? false : p > .38;
+  if (e.type === "pointercancel") done = p > .5;
+  const endX = d.s > 0 ? (done ? -W : W) : (done ? W : -W);
+  if (done) setBookTabs(d.P.to);
+  const dur = .16 + .6 * Math.abs(endX - d.fx) / (2 * W);
+  animPeel(d.P, {x: d.fx, y: d.fy}, {x: endX, y: d.P.cy}, dur, easeOut, 0).then(() => peelFinish(d.P, done));
+}
+$("#bk-stack").addEventListener("pointerup", endPeelDrag);
+$("#bk-stack").addEventListener("pointercancel", endPeelDrag);
+
 function bookFrom(el, panel){
   const r = el.getBoundingClientRect(), p = panel.getBoundingClientRect();
   const dx = (r.left + r.width / 2) - (p.left + p.width / 2), dy = (r.top + r.height / 2) - (p.top + p.height / 2);
@@ -1156,13 +1339,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "ArrowRight") bookPage(BOOK.k + 1, true);
   else if (e.key === "ArrowLeft") bookPage(BOOK.k - 1, true);
 });
-let bookTouch = null;
-$("#bk-stack").addEventListener("touchstart", e => { if (e.touches.length === 1) bookTouch = [e.touches[0].clientX, e.touches[0].clientY]; }, {passive: true});
-$("#bk-stack").addEventListener("touchend", e => {
-  if (!bookTouch || !BOOK) return;
-  const t = e.changedTouches[0], dx = t.clientX - bookTouch[0], dy = t.clientY - bookTouch[1]; bookTouch = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) bookPage(BOOK.k + (dx < 0 ? 1 : -1), true);
-}, {passive: true});
+
 window.addEventListener("pageshow", e => {
   if (e.persisted) { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading").forEach(x => x.classList.remove("loading")); }
 });
