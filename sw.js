@@ -4,7 +4,7 @@
   It always tries the internet first, so updates show right away.
   Sign-in, lessons and anything from other sites are never stored here.
 */
-const CACHE = "mindforge-shell-v1";
+const CACHE = "mindforge-shell-v2";
 const SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon-32.png"];
 
 self.addEventListener("install", e => {

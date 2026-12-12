@@ -1,12 +1,12 @@
 /*
-  MindForge Shield helper for lesson decks.
+  Mind Forge Shield helper for lesson decks.
   Add this one line inside the <head> of every deck:
     <script src="https://tenrenti01.github.io/MF-Portal/mf-shield.js"></script>
 
-  When the deck is opened inside MindForge, the student's clicks put the keyboard
-  inside the deck, so MindForge itself cannot see the keys. This helper watches for
+  When the deck is opened inside Mind Forge, the student's clicks put the keyboard
+  inside the deck, so Mind Forge itself cannot see the keys. This helper watches for
   screenshot / screen-recording keys, print, developer tools and the 3-finger
-  screenshot swipe, and tells MindForge to black out the lesson right away.
+  screenshot swipe, and tells Mind Forge to black out the lesson right away.
   Opened anywhere else (for example your own Deck Vault), it does nothing.
 */
 (function () {
@@ -37,7 +37,7 @@
   window.addEventListener("keyup", function (e) {
     if (e.key === "PrintScreen" || e.code === "PrintScreen") {
       tell("keys");
-      try { navigator.clipboard.writeText("Screenshots of MindForge lessons are not allowed.").catch(function () {}); } catch (x) {}
+      try { navigator.clipboard.writeText("Screenshots of Mind Forge lessons are not allowed.").catch(function () {}); } catch (x) {}
     }
   }, true);
   window.addEventListener("touchstart", function (e) {

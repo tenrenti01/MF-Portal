@@ -8,7 +8,7 @@
  */
 
 var TABS = {
-  Users: ['Email', 'Full name', 'Password', 'Role', 'Batch', 'Status', 'Access until', 'Last login'],
+  Users: ['Email', 'Full name', 'Password', 'Role', 'Batch', 'Status', 'Access until', 'Last login', 'Photo'],
   Subjects: ['Code', 'Subject name', 'Order', 'Status'],
   Materials: ['ID', 'Subject', 'Title', 'Link', 'Status', 'Order'],
   Access: ['Who', 'What', 'From', 'Until', 'Note'],
@@ -179,6 +179,7 @@ function route_(req) {
   if (a === 'open') return open_(me, req.id);
   if (a === 'logout') return withLock_(function () { return logout_(req.token); });
   if (a === 'changePassword') return withLock_(function () { return changePassword_(me, req.oldPassword, req.newPassword); });
+  if (a === 'savePhoto') return withLock_(function () { return savePhoto_(me, req.photo); });
 
   if (!isAdmin_(me)) return { ok: false, error: 'This page is for admins only.' };
   if (a === 'adminData') return adminData_();
@@ -289,6 +290,21 @@ function changePassword_(me, oldPw, newPw) {
   return { ok: true };
 }
 
+/* Profile photo: a small square picture saved as base64 text (a data URL) in the Users tab, column Photo.
+   A Google Sheets cell holds at most 50,000 characters, so the page shrinks the photo before sending it. */
+function savePhoto_(me, photo) {
+  photo = str_(photo);
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(photo)) return { ok: false, error: 'That photo could not be read. Please try another one.' };
+  if (photo.length > 49000) return { ok: false, error: 'That photo is too large. Please try again.' };
+  var users = sh_('Users');
+  ensureCol_(users, 'Photo');
+  var u = findUser_(me.email);
+  if (!u) return { ok: false, error: 'Account not found.' };
+  set_(users, u._row, 'Photo', photo);
+  log_(me.email, 'Photo updated', Math.round(photo.length / 1024) + ' KB');
+  return { ok: true, photo: photo };
+}
+
 /* ---------- Admin side ---------- */
 
 function adminData_() {
@@ -296,7 +312,8 @@ function adminData_() {
     return {
       row: u._row, email: norm_(u.Email), name: str_(u['Full name']), role: str_(u.Role) || 'Student',
       batch: str_(u.Batch), status: str_(u.Status), until: iso_(u['Access until']),
-      last: isDate_(u['Last login']) ? prettyTime_(u['Last login']) : '', hasPassword: str_(u.Password) !== ''
+      last: isDate_(u['Last login']) ? prettyTime_(u['Last login']) : '', hasPassword: str_(u.Password) !== '',
+      photo: str_(u.Photo)
     };
   });
   var access = rows_('Access').map(function (g) {
@@ -422,6 +439,14 @@ function col_(sheet, header) {
   return c;
 }
 function set_(sheet, row, header, value) { sheet.getRange(row, col_(sheet, header)).setValue(value); }
+function ensureCol_(sheet, header) {
+  var last = sheet.getLastColumn();
+  var h = sheet.getRange(1, 1, 1, last).getValues()[0].map(str_);
+  if (h.indexOf(header) > -1) return;
+  if (sheet.getMaxColumns() <= last) sheet.insertColumnAfter(last);
+  sheet.getRange(1, last + 1).setValue(header).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#0F766E');
+  sheet.setColumnWidth(last + 1, 160);
+}
 
 function setting_(key, fallback) {
   try {
@@ -441,7 +466,7 @@ function findUser_(email) {
 }
 function isAdmin_(u) { return norm_(u.role) === 'admin'; }
 function pub_(u) {
-  return { email: norm_(u.Email), name: str_(u['Full name']), role: str_(u.Role) || 'Student', batch: str_(u.Batch) };
+  return { email: norm_(u.Email), name: str_(u['Full name']), role: str_(u.Role) || 'Student', batch: str_(u.Batch), photo: str_(u.Photo) };
 }
 function blocked_(u) {
   if (norm_(u.Status) !== 'active') return 'Your account is paused. Please contact the admin.';
