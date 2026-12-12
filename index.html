@@ -727,6 +727,9 @@ html.viewing,html.viewing body{overflow:hidden}
 .login-wrap>.login-card,.login-wrap>.replay-in{zoom:var(--fit,1)}
 /* laptops: keep the card clear of the Replay intro button */
 @media (min-width:861px) and (max-width:1339px) and (min-height:781px){.login-wrap{padding-bottom:84px}}
+/* roomy upright screens (unfolded foldables, tablets, tall phones): when there is room under the card, Replay intro goes back to the bottom-left corner */
+html.replay-dock .login-wrap>.replay-in{display:none!important}
+html.replay-dock .replay#replay{display:inline-flex}
 /* dual-screen and foldables spanned across the fold (side by side): welcome on the left screen, form on the right, nothing on the hinge */
 @media (horizontal-viewport-segments:2){
   .login-wrap{padding:0;min-height:100dvh;place-items:stretch;align-content:stretch}
@@ -2152,10 +2155,30 @@ $("#pm-pw").onclick = () => { pmOpen(false); $("#b-pw").click(); };
 
 
 /* ---------- Sign-in card always fits the visible screen (folded phones, small browsers, toolbars) ---------- */
+/* Replay intro: bottom-left corner of the screen when there is room under (or beside) the card, otherwise tucked right under the card */
+function placeReplay(wrap, card){
+  const root = document.documentElement, fixed = $("#replay"), rep = wrap.querySelector(".replay-in");
+  root.classList.remove("replay-dock");
+  if (!fixed || !rep || getComputedStyle(rep).display === "none") return;
+  root.classList.add("replay-dock");
+  const vh = window.visualViewport ? visualViewport.height : innerHeight;
+  const cs = getComputedStyle(wrap), fs = getComputedStyle(fixed), clear = 16;
+  const padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
+  const below = padB + (vh - padT - padB - card.offsetHeight) / 2;
+  const beside = (wrap.clientWidth - card.offsetWidth) / 2;
+  const roomBelow = below >= (parseFloat(fs.bottom) || 18) + fixed.offsetHeight + clear;
+  const roomBeside = beside >= (parseFloat(fs.left) || 18) + fixed.offsetWidth + clear;
+  if (!roomBelow && !roomBeside) root.classList.remove("replay-dock");
+}
 function fitLogin(){
   const v = $("#v-login"); if (!v || !v.classList.contains("show")) return;
+  /* typing: the on-screen keyboard shrinks the visible area, but the card should stay as it is */
+  const ae = document.activeElement;
+  if (ae && v.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && v.dataset.fitted) return;
   const wrap = v.querySelector(".login-wrap"), card = wrap.querySelector(".login-card"), rep = wrap.querySelector(".replay-in");
   wrap.style.setProperty("--fit", "1");
+  placeReplay(wrap, card);
+  v.dataset.fitted = "1";
   const cs = getComputedStyle(wrap), H = (window.visualViewport ? visualViewport.height : innerHeight) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const repH = rep && getComputedStyle(rep).display !== "none" ? rep.offsetHeight + parseFloat(cs.rowGap || 8) : 0;
@@ -2167,6 +2190,7 @@ const fitSoon = () => { cancelAnimationFrame(FIT_T); FIT_T = requestAnimationFra
 addEventListener("resize", fitSoon);
 addEventListener("orientationchange", () => setTimeout(fitLogin, 250));
 if (window.visualViewport) visualViewport.addEventListener("resize", fitSoon);
+document.addEventListener("focusout", () => setTimeout(fitSoon, 350));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
 
 /* ---------- Install MindForge as an app ---------- */
