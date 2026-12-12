@@ -42,12 +42,10 @@ button,input,select{font:inherit;color:inherit}
 /* opening: particle sea -> logo -> bright dotted background */
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:61;pointer-events:none;transition:opacity .7s var(--ease)}
 #fx.under{z-index:0}
-#fx.fade{opacity:0}
-.intro{position:fixed;inset:0;z-index:62;display:grid;place-items:center;background:#010708;--lw:clamp(132px,32vmin,236px)}
+.intro{position:fixed;inset:0;z-index:62;display:grid;place-items:center;background:#010708;container-type:size;--lw:clamp(132px,32cqmin,236px)}
 .intro.live{background:transparent}
 .nointro .intro,.nointro #fx{display:none}
-.intro-inner{display:grid;justify-items:center;gap:12px;transition:opacity .6s var(--ease),transform .9s var(--ease)}
-.intro.gone .intro-inner{opacity:0;transform:scale(1.04)}
+.intro-inner{display:grid;justify-items:center;gap:12px}
 .intro-logo,.intro-word{visibility:hidden}
 /* sound + skip buttons */
 .intro-ctl{position:absolute;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;opacity:0;animation:icIn 1s var(--ease) .9s forwards;transition:opacity .5s var(--ease)}
@@ -64,15 +62,12 @@ button,input,select{font:inherit;color:inherit}
 .intro-word span{display:inline-block}
 .intro-word .gap{width:.26em}
 @keyframes imShine{to{transform:translateX(320%) skewX(-18deg)}}
-.intro-sub{display:flex;align-items:center;gap:14px;margin-top:-4px;font-size:13px;font-weight:700;letter-spacing:.42em;color:#0C7F6E;text-transform:uppercase;opacity:0;transform:translateY(6px);transition:opacity .8s var(--ease) .25s,transform .8s var(--ease) .25s}
+.intro-sub{display:flex;align-items:center;gap:14px;margin-top:-4px;font-size:13px;font-weight:700;letter-spacing:.42em;color:#0C7F6E;text-transform:uppercase;opacity:0}
 .intro-sub span{margin-right:-.42em}
-.intro-sub i{display:block;width:40px;height:2px;border-radius:2px;background:#13A58C;transform:scaleX(0);transition:transform .9s var(--ease) .3s}
-.intro-tag{display:grid;justify-items:center;margin-top:4px;font-size:19px;font-weight:800;font-style:italic;color:#0A5A4F;letter-spacing:-.01em;opacity:0;transform:translateY(6px);transition:opacity .8s var(--ease) .45s,transform .8s var(--ease) .45s}
+.intro-sub i{display:block;width:40px;height:2px;border-radius:2px;background:#13A58C;transform:scaleX(0)}
+.intro-tag{display:grid;justify-items:center;margin-top:4px;font-size:19px;font-weight:800;font-style:italic;color:#0A5A4F;letter-spacing:-.01em;opacity:0}
 .intro-tag svg{width:200px;height:14px;margin-top:2px}
-.intro-tag path{stroke-dasharray:240;stroke-dashoffset:240;transition:stroke-dashoffset 1.1s var(--ease) .6s}
-.intro.crisp .intro-sub,.intro.crisp .intro-tag{opacity:1;transform:none}
-.intro.crisp .intro-sub i{transform:scaleX(1)}
-.intro.crisp .intro-tag path{stroke-dashoffset:0}
+.intro-tag path{stroke-dasharray:240;stroke-dashoffset:240}
 /* the page waits under the opening, then rises in */
 .intro-on .view.in{opacity:0;transform:translateY(26px) scale(.985)}
 .reveal .view{transition-duration:1s,1s}
@@ -96,7 +91,8 @@ button,input,select{font:inherit;color:inherit}
 .bg .blob{position:absolute;border-radius:50%;filter:blur(40px)}
 .bg .b1{width:620px;height:620px;right:-160px;top:-220px;background:radial-gradient(closest-side,#F6FCFB,rgba(246,252,251,0))}
 .bg .b2{width:560px;height:560px;left:-200px;bottom:-220px;background:radial-gradient(closest-side,#C9E6DF,rgba(201,230,223,0))}
-.bg .dots{position:absolute;inset:0;background-image:radial-gradient(circle at 12px 12px,rgba(12,127,110,.24) 0 1.3px,transparent 1.9px);background-size:24px 24px;opacity:0;transition:opacity .7s var(--ease)}
+.bg .dots{position:absolute;inset:0;background-image:radial-gradient(circle at 17px 17px,rgba(40,170,150,.18) 0 1.2px,transparent 1.75px);background-size:34px 34px;opacity:0;transition:opacity .7s var(--ease)}
+#dotfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .nointro .bg .dots,.dots-on .bg .dots{opacity:1}
 .bg .mol{display:none;position:absolute;right:-40px;top:90px;width:520px;height:520px;opacity:.5;fill:#F3FAF8;stroke:#BFDDD6;stroke-width:2;animation:floaty 14s ease-in-out infinite alternate}
 @keyframes floaty{to{transform:translateY(18px) rotate(4deg)}}
@@ -942,14 +938,14 @@ $("#f-login").addEventListener("submit", async e => {
   const email = $("#l-email").value.trim(), pw = $("#l-pass").value, msg = $("#l-msg");
   msg.textContent = "";
   if (!email || !pw){ msg.textContent = "Enter your email and password."; return; }
-  busy($("#l-btn"), true);
+  busy($("#l-btn"), true); DOTS.start($("#l-btn"));
   try {
     const j = await call("login", {email: email, password: pw});
     TOKEN = j.token; store.set("rcp_token", TOKEN); store.set("rcp_email", email);
     $("#l-pass").value = "";
     await loadHome();
   } catch(err){ msg.textContent = err.message; }
-  finally { busy($("#l-btn"), false); }
+  finally { busy($("#l-btn"), false); DOTS.stop(); }
 });
 function signOutLocal(msg){ closeViewer(); closeBook(true); $("#launch").classList.remove("in"); TOKEN = null; ME = null; ADMIN = null; store.del("rcp_token"); closeModal(); go("login"); $("#l-msg").textContent = msg || ""; }
 async function signOut(){
@@ -2062,7 +2058,22 @@ refreshInstall();
 const THEME = document.querySelector('meta[name="theme-color"]');
 function setTheme(c){ if (THEME) THEME.setAttribute("content", c); }
 
-/* ---------- Opening sounds (made in the browser, no sound files) ---------- */
+/* ===== Mind Forge opening engine: shared by the portal and the timing tuner =====
+   Every part's duration (milliseconds) lives in MF_TIMING. The tuner's "Copy settings" gives a new MF_TIMING line. */
+const MF_TIMING = {dark:400, appear:600, spread:1500, spreadStagger:400, seaHold:500, fly:1700, fill:800, darkLogoHold:500, daylight:1200, taglineDelay:650, preGlow:250, glow:1100, tingAt:78, holdAfter:450, scatter:1400, scatterStagger:300, cardDelay:900};
+
+/* the moments (ms from the start) that follow from the durations */
+function mfSchedule(T){
+  const s = {};
+  s.appear = T.dark; s.spread = s.appear + T.appear; s.seaFull = s.spread + T.spread + T.spreadStagger;
+  s.morph = s.seaFull + T.seaHold; s.full = s.morph + T.fly + T.fill; s.bright = s.full + T.darkLogoHold;
+  s.crisp = s.bright + T.taglineDelay; s.sweep = s.bright + T.daylight + T.preGlow; s.ting = s.sweep + T.glow * T.tingAt / 100;
+  s.scatter = s.sweep + T.glow + T.holdAfter; s.reveal = s.scatter + T.cardDelay;
+  s.dots = s.scatter + T.scatterStagger + T.scatter - 500; s.end = s.dots + 750;
+  return s;
+}
+
+/* ---------- sounds (made in the browser, no sound files) ---------- */
 function makeSfx(ac){
   const master = ac.createGain(); master.gain.value = .85;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
@@ -2077,14 +2088,23 @@ function makeSfx(ac){
   const tone = (t, f, type, peak, a, rel, dry, w, det) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det || 0; env(g, t, a, peak, rel); o.connect(g); send(g, dry, w); o.start(t); o.stop(t + a + rel + .05); };
   return {
     master,
+    /* a point of light is born in the dark */
+    birth(t){
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(660, t + .9);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .6); g.gain.exponentialRampToValueAtTime(.0001, t + 2); o.connect(g); send(g, .6, .8); o.start(t); o.stop(t + 2.1);
+      const s = ac.createOscillator(), sg = ac.createGain(); s.type = "sine"; s.frequency.value = 55; sg.gain.setValueAtTime(.0001, t); sg.gain.exponentialRampToValueAtTime(.25, t + .7); sg.gain.exponentialRampToValueAtTime(.0001, t + 2.2); s.connect(sg); send(sg, .9, .2); s.start(t); s.stop(t + 2.3);
+      this.sparkles(t + .2, .6, 10, 2640);
+    },
+    /* the light bursts outward into the two seas */
+    spread(t, dur){ this.whoosh(t, dur, 2600, 240, .11); this.sparkles(t, dur * .8, 30, 990); },
     /* the dark sea: a low warm pad with a slow ocean wash */
     ambience(t){
       const out = ac.createGain(); out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(1, t + 2.2); send(out, .8, .5);
       const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 650; lp.connect(out);
-      [[110, 0, "triangle", .36], [164.81, 4, "sine", .27], [220, -5, "sine", .2], [277.18, 3, "sine", .11]].forEach(([f, d, ty, v]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = f; o.detune.value = d; g.gain.value = v; o.connect(g); g.connect(lp); o.start(t); o.stop(t + 16); });
-      const s = noise(t, 16), bp = ac.createBiquadFilter(), wg = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+      [[110, 0, "triangle", .36], [164.81, 4, "sine", .27], [220, -5, "sine", .2], [277.18, 3, "sine", .11]].forEach(([f, d, ty, v]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = f; o.detune.value = d; g.gain.value = v; o.connect(g); g.connect(lp); o.start(t); o.stop(t + 30); });
+      const s = noise(t, 30), bp = ac.createBiquadFilter(), wg = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
       bp.type = "bandpass"; bp.frequency.value = 520; bp.Q.value = .6; wg.gain.value = .24; lfo.frequency.value = .2; lg.gain.value = .15;
-      lfo.connect(lg); lg.connect(wg.gain); lfo.start(t); lfo.stop(t + 16); s.connect(bp); bp.connect(wg); wg.connect(out);
+      lfo.connect(lg); lg.connect(wg.gain); lfo.start(t); lfo.stop(t + 30); s.connect(bp); bp.connect(wg); wg.connect(out);
       return out;
     },
     whoosh(t, dur, f0, f1, peak){ const s = noise(t, dur + .1), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = "bandpass"; bp.Q.value = 1.3; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(bp); bp.connect(g); send(g, .8, .5); },
@@ -2117,56 +2137,42 @@ function makeSfx(ac){
   };
 }
 
-/* ---------- Start: particle sea -> clean Mind Forge logo -> glow + TING -> bright dotted background ---------- */
-const FX = (() => {
-  const root = document.documentElement, cv = $("#fx"), intro = $("#intro"), inner = $("#intro-inner");
-  const GRID = 24, DOT = [12, 127, 110], DOT_A = .24, DOT_R = 1.55, CORE = [178, 252, 244];
-  const SEA = 2100, MDUR = 1900, MSPREAD = 750, SOLID = 1100, BDUR = 1300, SWEEP = 1100, SDUR = 1400, SSPREAD = 300;
-  let on = !root.classList.contains("nointro") && !!cv && !!intro;
-  let W = 0, H = 0, DPR = 1, ctx = null, bgc = null, sprite = null, raf = 0, t0 = 0;
+/* ---------- the opening itself ----------
+   o = { stage, canvas, inner, timing, holdForData, sound(): {ac, fx} | null,
+         onBright, onScatter, onReveal, onDots, onEnd, onTick(t) } */
+function MFIntro(o){
+  const stage = o.stage, cv = o.canvas, inner = o.inner;
+  let T = Object.assign({}, MF_TIMING, o.timing || {});
+  const GRID = 34, DOT = [40, 170, 150], DOT_A = .18, DOT_R = 1.4, CORE = [178, 252, 244];
+  let W = 0, H = 0, DPR = 1, ctx = null, bgc = null, sprite = null;
   let N = 0, NL = 0, LR = 1.6, F = 1, NEAR = .8, FAR = 9.4, XR = 8, H0 = 1.25, RS = 6;
-  let wx, wz, side, seed, ld, curv, lx, ly, lc, gx, gy, gout, sd, curv2;
-  let L = null; /* the clean logo layers: colour, luminous, glow, plus work canvases for the glow sweep */
-  let tMorph = Infinity, tSolid = Infinity, tBright = Infinity, bDur = BDUR, tCrisp = Infinity, tSweep = Infinity, tScatter = Infinity, wantEnd = false;
+  let wx, wz, side, seed, uFly, curv, lx, ly, lc, ldist, gx, gy, gout, uSc, curv2, jx, jy, uSp;
+  let L = null, ready = false, raf = 0, playing = false, t0 = 0, tCur = 0, prevT = -1;
+  let delayMorph = 0, delayScatter = 0, skipAt = null, wantEnd = !o.holdForData, amb = null;
   const fired = {};
   const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
-  const now = () => performance.now() - t0;
+  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
-  /* ---- sound ---- */
-  const S = { ac: null, sfx: null, amb: null, muted: store.get("mf_sound") === "off" };
-  function sInit(){
-    if (S.ac || S.muted) return;
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    try { S.ac = new C(); S.sfx = makeSfx(S.ac); } catch(e){ S.ac = null; }
-  }
-  const sOn = () => !!(S.ac && S.ac.state === "running" && !S.muted);
-  function sAmb(){ if (sOn() && !S.amb && now() < tBright && tScatter === Infinity) S.amb = S.sfx.ambience(S.ac.currentTime + .02); }
-  function sAmbOut(sec){ if (S.amb && S.ac){ const g = S.amb.gain, t = S.ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(.0001, g.value), t); g.exponentialRampToValueAtTime(.0001, t + sec); S.amb = null; } }
-  function cue(name, lead, ...args){ if (fired[name]) return; fired[name] = now(); if (sOn()) S.sfx[name](S.ac.currentTime + .02 + (lead || 0), ...args); }
-  function sPill(){
-    const b = $("#ic-snd"); if (!b) return;
-    const st = S.muted ? "off" : sOn() ? "on" : "ask";
-    b.dataset.st = st;
-    b.innerHTML = st === "on" ? '<i class="ti ti-volume"></i><span>Sound on</span>' : st === "off" ? '<i class="ti ti-volume-off"></i><span>Sound off</span>' : '<i class="ti ti-volume-3"></i><span>Tap for sound</span>';
-  }
-  function sUnlock(){
-    if (S.muted) return; sInit(); if (!S.ac) return;
-    S.ac.resume().then(() => { sAmb(); sPill(); }).catch(() => {});
-  }
-  function sToggle(){
-    if (S.muted){ S.muted = false; store.set("mf_sound", "on"); sUnlock(); }
-    else if (!sOn()) { sUnlock(); }
-    else { S.muted = true; store.set("mf_sound", "off"); sAmbOut(.4); if (S.ac) setTimeout(() => S.ac && S.ac.suspend(), 450); }
-    sPill();
+  /* the effective moments, after any waiting (fonts, sign-in data) or a skip */
+  function eff(){
+    const s = mfSchedule(T), m = delayMorph, E = Object.assign({}, s, { bDur: T.daylight });
+    ["morph", "full", "bright", "crisp", "sweep", "ting", "scatter"].forEach(k => E[k] = s[k] + m);
+    E.scatter += delayScatter;
+    if (skipAt !== null && skipAt < E.scatter) {
+      E.scatter = skipAt;
+      if (E.bright > skipAt) { E.bright = skipAt; E.bDur = 520; }
+      ["morph", "full", "crisp", "sweep", "ting"].forEach(k => { if (E[k] > skipAt) E[k] = Infinity; });
+    }
+    E.reveal = E.scatter + T.cardDelay; E.dots = E.scatter + T.scatterStagger + T.scatter - 500; E.end = E.dots + 750;
+    return E;
   }
 
-  /* ---- canvas setup ---- */
   function size(){
-    W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(200, stage.clientWidth); H = Math.max(200, stage.clientHeight); DPR = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx = cv.getContext("2d");
     F = .9 * H; XR = (W / 2) / F * FAR * 1.15; RS = 6.2 * Math.min(1.25, H / 860);
-    bgc = document.createElement("canvas"); bgc.width = cv.width; bgc.height = cv.height;
+    bgc = mk(cv.width, cv.height);
     const g = bgc.getContext("2d"); g.scale(DPR, DPR);
     g.fillStyle = "#010708"; g.fillRect(0, 0, W, H);
     let r = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * .75);
@@ -2188,43 +2194,44 @@ const FX = (() => {
     const band = g.createLinearGradient(0, H * .3, 0, H * .7);
     band.addColorStop(0, "rgba(1,7,8,0)"); band.addColorStop(.5, "rgba(1,7,8,.55)"); band.addColorStop(1, "rgba(1,7,8,0)");
     g.fillStyle = band; g.fillRect(0, H * .3, W, H * .4);
+    sprite = mk(64, 64);
+    const sg = sprite.getContext("2d"), sr = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    sr.addColorStop(0, "rgba(210,255,250,1)"); sr.addColorStop(.22, "rgba(120,240,228,.55)"); sr.addColorStop(.55, "rgba(40,190,180,.14)"); sr.addColorStop(1, "rgba(20,150,140,0)");
+    sg.fillStyle = sr; sg.fillRect(0, 0, 64, 64);
   }
-  function makeSprite(){
-    sprite = document.createElement("canvas"); sprite.width = sprite.height = 64;
-    const g = sprite.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, "rgba(210,255,250,1)"); r.addColorStop(.22, "rgba(120,240,228,.55)"); r.addColorStop(.55, "rgba(40,190,180,.14)"); r.addColorStop(1, "rgba(20,150,140,0)");
-    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  }
+
   function particles(){
     const cells = Math.ceil(W / GRID) * Math.ceil(H / GRID);
     NL = W * H > 900000 ? 2800 : W < 700 ? 1500 : 2300;
     N = Math.max(NL, Math.min(cells, 6500), W < 700 ? 3000 : W * H > 900000 ? 6500 : 5400);
     const A = k => new Float32Array(k);
-    wx = A(N); wz = A(N); side = A(N); seed = A(N); ld = A(N); curv = A(N); lx = A(N); ly = A(N); lc = new Uint8Array(N * 3);
-    gx = A(N); gy = A(N); gout = new Uint8Array(N); sd = A(N); curv2 = A(N);
+    wx = A(N); wz = A(N); side = A(N); seed = A(N); uFly = A(N); curv = A(N); lx = A(N); ly = A(N); lc = new Uint8Array(N * 3); ldist = A(N);
+    gx = A(N); gy = A(N); gout = new Uint8Array(N); uSc = A(N); curv2 = A(N); jx = A(N); jy = A(N); uSp = A(N);
     for (let i = 0; i < N; i++) {
       wx[i] = (Math.random() * 2 - 1) * XR; wz[i] = NEAR + Math.random() * (FAR - NEAR); side[i] = i % 2 ? 1 : -1;
-      seed[i] = Math.random() * 6.283; ld[i] = Math.random() * MSPREAD; curv[i] = (Math.random() - .5) * .6;
-      sd[i] = Math.random() * SSPREAD; curv2[i] = (Math.random() - .5) * .35;
+      seed[i] = Math.random() * 6.283; uFly[i] = Math.random(); curv[i] = (Math.random() - .5) * .6;
+      uSc[i] = Math.random(); curv2[i] = (Math.random() - .5) * .35; uSp[i] = Math.random();
+      const rr = 14 * Math.sqrt(Math.random()), aa = Math.random() * 6.283; jx[i] = Math.cos(aa) * rr; jy[i] = Math.sin(aa) * rr;
     }
     const cols = Math.ceil(W / GRID), list = [];
     for (let c = 0; c < cells; c++) list.push(c);
     for (let i = list.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = list[i]; list[i] = list[j]; list[j] = t; }
-    for (let i = 0; i < N; i++) { const c = list[i % list.length]; gx[i] = 12 + (c % cols) * GRID; gy[i] = 12 + ((c / cols) | 0) * GRID; gout[i] = i >= list.length ? 1 : 0; }
+    for (let i = 0; i < N; i++) { const c = list[i % list.length]; gx[i] = GRID / 2 + (c % cols) * GRID; gy[i] = GRID / 2 + ((c / cols) | 0) * GRID; gout[i] = i >= list.length ? 1 : 0; }
   }
 
-  /* ---- the logo and name: drawn once (sharp, at screen resolution) and sampled into particle targets ---- */
+  /* the logo and name: drawn once (sharp, at screen resolution) and sampled into particle targets */
   async function targets(){
     try { if (document.fonts) await Promise.race([document.fonts.load('800 60px "Plus Jakarta Sans"'), new Promise(r => setTimeout(r, 1500))]); } catch(e){}
-    const logo = inner.querySelector(".intro-logo"), lr = logo.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect(), rel = r => ({ left: r.left - sr.left, top: r.top - sr.top, right: r.right - sr.left, bottom: r.bottom - sr.top, width: r.width, height: r.height });
+    const logo = inner.querySelector(".intro-logo"), lr = rel(logo.getBoundingClientRect());
     const defs = [...document.querySelectorAll('defs [id^="lgc"]')].map(e => e.outerHTML).join("");
     const px = Math.round(lr.width * DPR), py = Math.round(lr.height * DPR);
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 176" width="' + px + '" height="' + py + '"><defs>' + defs + "</defs>" + logo.innerHTML + "</svg>";
     const img = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
     if (!img) return false;
-    const word = inner.querySelector(".intro-word"), fs = parseFloat(getComputedStyle(word).fontSize), spans = [...word.querySelectorAll("span:not(.gap)")];
+    const word = inner.querySelector(".intro-word"), fs = parseFloat(getComputedStyle(word).fontSize), spans = [...word.querySelectorAll("span:not(.gap)")].map(sp => ({ el: sp, r: rel(sp.getBoundingClientRect()) }));
     let x0 = lr.left, y0 = lr.top, x1 = lr.right, y1 = lr.bottom;
-    spans.forEach(sp => { const r = sp.getBoundingClientRect(); x0 = Math.min(x0, r.left); x1 = Math.max(x1, r.right); y0 = Math.min(y0, r.top); y1 = Math.max(y1, r.bottom); });
+    spans.forEach(({ r }) => { x0 = Math.min(x0, r.left); x1 = Math.max(x1, r.right); y0 = Math.min(y0, r.top); y1 = Math.max(y1, r.bottom); });
     x0 = Math.floor(x0 - 6); y0 = Math.floor(y0 - 6); x1 = Math.ceil(x1 + 6); y1 = Math.ceil(y1 + 6);
     const bw = x1 - x0, bh = y1 - y0;
     const draw = (g, sc) => {
@@ -2232,25 +2239,23 @@ const FX = (() => {
       g.drawImage(img, lr.left, lr.top, lr.width, lr.height);
       g.font = "800 " + fs + 'px "Plus Jakarta Sans", sans-serif'; g.textBaseline = "alphabetic";
       const m = g.measureText("Mg"), asc = m.fontBoundingBoxAscent || fs * .98, dsc = m.fontBoundingBoxDescent || fs * .26;
-      spans.forEach(sp => {
-        const r = sp.getBoundingClientRect(), base = r.top + (r.height - (asc + dsc)) / 2 + asc;
-        g.fillStyle = "#0A5A4F"; g.fillText(sp.textContent, r.left, base);
-        if (sp.classList.contains("wi")) { g.fillStyle = "#2CCDAC"; g.beginPath(); g.arc(r.left + r.width / 2, r.top - .02 * fs + .125 * fs, .125 * fs, 0, 7); g.fill(); }
+      spans.forEach(({ el, r }) => {
+        const base = r.top + (r.height - (asc + dsc)) / 2 + asc;
+        g.fillStyle = "#0A5A4F"; g.fillText(el.textContent, r.left, base);
+        if (el.classList.contains("wi")) { g.fillStyle = "#2CCDAC"; g.beginPath(); g.arc(r.left + r.width / 2, r.top - .02 * fs + .125 * fs, .125 * fs, 0, 7); g.fill(); }
       });
       g.setTransform(1, 0, 0, 1, 0, 0);
     };
-    const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-    /* sharp colour logo */
     const col = mk(bw * DPR, bh * DPR), cg = col.getContext("2d", { willReadFrequently: true }); draw(cg, DPR);
     /* luminous version for the dark scene (same shapes, brighter teal) */
-    const lum = mk(col.width, col.height), lgx = lum.getContext("2d"), id = cg.getImageData(0, 0, col.width, col.height), d = id.data;
+    const lum = mk(col.width, col.height), id = cg.getImageData(0, 0, col.width, col.height), d = id.data;
     for (let i = 0; i < d.length; i += 4) { d[i] = Math.min(255, d[i] * 1.6 + 46); d[i + 1] = Math.min(255, d[i + 1] * 1.45 + 64); d[i + 2] = Math.min(255, d[i + 2] * 1.45 + 58); }
-    lgx.putImageData(id, 0, 0);
-    /* soft glow: shrink twice and stretch back up */
+    lum.getContext("2d").putImageData(id, 0, 0);
     const pad = 34, g1 = mk((bw + pad * 2) / 4, (bh + pad * 2) / 4), g2 = mk((bw + pad * 2) / 10, (bh + pad * 2) / 10);
     g1.getContext("2d").drawImage(lum, pad / 4, pad / 4, bw / 4, bh / 4);
     g2.getContext("2d").drawImage(g1, 0, 0, g2.width, g2.height);
-    L = { x: x0, y: y0, w: bw, h: bh, col, lum, glow: g2, pad, sw: mk(col.width, col.height), gs: mk(g2.width, g2.height) };
+    const cx = (lr.left + lr.right) / 2, cy = (y0 + y1) / 2 - bh * .08;
+    L = { x: x0, y: y0, w: bw, h: bh, cx, cy, col, lum, glow: g2, pad, sw: mk(col.width, col.height), gs: mk(g2.width, g2.height), m1: mk(col.width, col.height), m2: mk(col.width, col.height), maxD: 1 };
     /* particle targets: points spread evenly over the ink, with the colour under each point */
     const c1 = mk(bw, bh), g = c1.getContext("2d", { willReadFrequently: true }); g.drawImage(col, 0, 0, bw, bh);
     const dd = g.getImageData(0, 0, bw, bh).data;
@@ -2262,90 +2267,116 @@ const FX = (() => {
     }
     if (!pts.length) return false;
     for (let i = pts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
+    let maxD = 1; pts.forEach(p => { maxD = Math.max(maxD, Math.hypot(p[0] - cx, p[1] - cy)); }); L.maxD = maxD;
     for (let i = 0; i < NL; i++) {
       const p = pts[i % pts.length], extra = i >= pts.length;
       lx[i] = p[0] + (extra ? (Math.random() - .5) * step : 0); ly[i] = p[1] + (extra ? (Math.random() - .5) * step : 0);
       lc[i * 3] = p[2]; lc[i * 3 + 1] = p[3]; lc[i * 3 + 2] = p[4];
+      ldist[i] = Math.hypot(lx[i] - cx, ly[i] - cy) / maxD;
     }
     LR = Math.max(.9, Math.min(2.3, step * .55));
     return true;
   }
 
-  const bright = t => clamp01((t - tBright) / bDur);
-  const solid = t => ease(clamp01((t - tSolid) / SOLID));
-
-  function drawLogo(t, b){
-    if (!L) return;
-    const s = solid(t), out = clamp01((t - tScatter) / 550), la = s * (1 - out);
+  /* the solid logo fills in from its centre outward, exactly where the particles land */
+  function drawLogo(t, E, b, fadeAll){
+    if (!L || E.morph === Infinity) return;
+    const Rf = (t - E.morph - T.fly + 260) / Math.max(1, T.fill) * L.maxD;
+    if (Rf <= 0) return;
+    const edge = L.maxD * .2 + 14, full = Rf >= L.maxD + edge;
+    const la = (1 - clamp01((t - E.scatter) / 550)) * fadeAll;
     if (la <= .002) return;
-    const e = ease(b), gx0 = L.x - L.pad, gy0 = L.y - L.pad, gw = L.w + L.pad * 2, gh = L.h + L.pad * 2;
-    /* the moment it becomes solid: a soft flash of light */
-    const u = (t - tSolid) / SOLID;
-    if (u > 0 && u < 1.2) {
-      const cx = L.x + L.w / 2, cy = L.y + L.h / 2, R = Math.max(L.w, L.h) * (.7 + .5 * u), fl = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    const e = ease(b), dpx = (L.cx - L.x) * DPR, dpy = (L.cy - L.y) * DPR;
+    const mask = (src, cvs, stops) => {
+      const g = cvs.getContext("2d"); g.globalCompositeOperation = "copy"; g.drawImage(src, 0, 0); g.globalCompositeOperation = "destination-in";
+      const R1 = Math.max(1, (Rf + edge) * DPR), gr = g.createRadialGradient(dpx, dpy, 0, dpx, dpy, R1);
+      stops.forEach(([p, a]) => gr.addColorStop(clamp01(p), "rgba(0,0,0," + a + ")"));
+      g.fillStyle = gr; g.fillRect(0, 0, cvs.width, cvs.height); g.globalCompositeOperation = "source-over"; return cvs;
+    };
+    const fill = p => full ? p.src : mask(p.src, p.cvs, [[0, 1], [Rf / (Rf + edge), 1], [1, 0]]);
+    const frac = clamp01(Rf / (L.maxD + edge)), gx0 = L.x - L.pad, gy0 = L.y - L.pad, gw = L.w + L.pad * 2, gh = L.h + L.pad * 2;
+    /* when the last part lands: a soft flash of light */
+    const u = (t - E.full) / 1100;
+    if (u > -.3 && u < 1) {
+      const R = Math.max(L.w, L.h) * (.7 + .5 * Math.max(0, u)), fl = ctx.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, R);
       fl.addColorStop(0, "rgba(170,255,240,.55)"); fl.addColorStop(1, "rgba(170,255,240,0)");
-      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, u)) * (1 - e) * .8; ctx.fillStyle = fl; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.sin(Math.PI * clamp01((u + .3) / 1.3)) * (1 - e) * .75 * la; ctx.fillStyle = fl; ctx.fillRect(L.cx - R, L.cy - R, R * 2, R * 2);
     }
-    /* neon glow around the logo while it is dark */
-    if (e < 1) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = la * (1 - e) * .9; ctx.drawImage(L.glow, gx0, gy0, gw, gh); }
+    if (e < 1) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = la * (1 - e) * .5 * frac; ctx.drawImage(L.glow, gx0, gy0, gw, gh); }
     ctx.globalCompositeOperation = "source-over";
-    if (e < 1) { ctx.globalAlpha = la * (1 - e); ctx.drawImage(L.lum, L.x, L.y, L.w, L.h); }
-    if (e > 0) { ctx.globalAlpha = la * e; ctx.drawImage(L.col, L.x, L.y, L.w, L.h); }
+    if (e < 1) { ctx.globalAlpha = la * (1 - e); ctx.drawImage(fill({ src: L.lum, cvs: L.m1 }), L.x, L.y, L.w, L.h); }
+    if (e > 0) { ctx.globalAlpha = la * e; ctx.drawImage(fill({ src: L.col, cvs: L.m1 }), L.x, L.y, L.w, L.h); }
+    /* a bright rim where the particles are landing right now */
+    if (!full && e < 1) {
+      const band = mask(L.lum, L.m2, [[0, 0], [(Rf - edge * .9) / (Rf + edge), 0], [Rf / (Rf + edge), 1], [1, 0]]);
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = la * (1 - e) * .8; ctx.drawImage(band, L.x, L.y, L.w, L.h); ctx.globalCompositeOperation = "source-over";
+    }
     /* the glow passing through the logo and name */
-    const v = (t - tSweep) / SWEEP;
+    const v = (t - E.sweep) / Math.max(1, T.glow);
     if (v > 0 && v < 1) {
-      const p = -.25 * L.w + ease(v) * 1.5 * L.w, band = (g, sc) => { const gr = g.createLinearGradient((p - 110) * sc, -40 * sc, (p + 110) * sc, 40 * sc); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(.38, "rgba(190,255,242,.55)"); gr.addColorStop(.5, "rgba(255,255,255,.98)"); gr.addColorStop(.62, "rgba(190,255,242,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); return gr; };
-      const sg = L.sw.getContext("2d"); sg.globalCompositeOperation = "copy"; sg.drawImage(L.col, 0, 0); sg.globalCompositeOperation = "source-atop"; sg.fillStyle = band(sg, DPR); sg.fillRect(0, 0, L.sw.width, L.sw.height);
+      const p = -.25 * L.w + ease(v) * 1.5 * L.w, bandG = (g, sc) => { const gr = g.createLinearGradient((p - 110) * sc, -40 * sc, (p + 110) * sc, 40 * sc); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(.38, "rgba(190,255,242,.55)"); gr.addColorStop(.5, "rgba(255,255,255,.98)"); gr.addColorStop(.62, "rgba(190,255,242,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); return gr; };
+      const src = e > .5 ? L.col : L.lum, sg = L.sw.getContext("2d"); sg.globalCompositeOperation = "copy"; sg.drawImage(src, 0, 0); sg.globalCompositeOperation = "source-atop"; sg.fillStyle = bandG(sg, DPR); sg.fillRect(0, 0, L.sw.width, L.sw.height);
       ctx.globalAlpha = la; ctx.drawImage(L.sw, L.x, L.y, L.w, L.h);
       const hg = L.gs.getContext("2d"), k = L.gs.width / gw; hg.globalCompositeOperation = "copy"; hg.drawImage(L.glow, 0, 0);
-      hg.globalCompositeOperation = "source-in"; hg.setTransform(1, 0, 0, 1, L.pad * k, L.pad * k); hg.fillStyle = band(hg, k); hg.fillRect(-L.pad * k, -L.pad * k, L.gs.width, L.gs.height); hg.setTransform(1, 0, 0, 1, 0, 0);
+      hg.globalCompositeOperation = "source-in"; hg.setTransform(1, 0, 0, 1, L.pad * k, L.pad * k); hg.fillStyle = bandG(hg, k); hg.fillRect(-L.pad * k, -L.pad * k, L.gs.width, L.gs.height); hg.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = la * .95; ctx.drawImage(L.gs, gx0, gy0, gw, gh); ctx.globalCompositeOperation = "source-over";
     }
     ctx.globalAlpha = 1;
   }
 
-  function frame(){
-    const t = now(), tt = t / 1000, b = bright(t);
+  function draw(t, E){
+    const tt = t / 1000, b = clamp01((t - E.bright) / E.bDur), e = ease(b), fadeAll = 1 - clamp01((t - E.dots) / 700);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
     if (b < 1) {
-      ctx.drawImage(bgc, 0, 0, W, H);
+      /* all dark at first; the deep-sea light comes in as the particles spread */
+      ctx.fillStyle = "#010708"; ctx.fillRect(0, 0, W, H);
+      const bgA = ease(clamp01((t - E.spread) / Math.max(1, T.spread + T.spreadStagger)));
+      if (bgA > 0) { ctx.globalAlpha = bgA; ctx.drawImage(bgc, 0, 0, W, H); ctx.globalAlpha = 1; }
       if (b > 0) {
-        const D = Math.hypot(W, H) / 2, R = ease(b) * D * 3.3, hole = ctx.createRadialGradient(W / 2, H / 2, R * .31, W / 2, H / 2, R);
+        /* daylight opens from the centre outward */
+        const D = Math.hypot(W, H) / 2, R = e * D * 3.3, hole = ctx.createRadialGradient(W / 2, H / 2, R * .31, W / 2, H / 2, Math.max(1, R));
         hole.addColorStop(0, "rgba(0,0,0,1)"); hole.addColorStop(1, "rgba(0,0,0,0)");
         ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = hole; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
-        const rim = ctx.createRadialGradient(W / 2, H / 2, R * .3, W / 2, H / 2, R * .95);
+        const rim = ctx.createRadialGradient(W / 2, H / 2, R * .3, W / 2, H / 2, Math.max(1, R * .95));
         rim.addColorStop(0, "rgba(236,252,248,0)"); rim.addColorStop(.6, "rgba(236,252,248,.32)"); rim.addColorStop(1, "rgba(236,252,248,0)");
         ctx.globalAlpha = 1 - b; ctx.fillStyle = rim; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
       }
     }
     const X = new Float32Array(N), Y = new Float32Array(N), Rr = new Float32Array(N), Aa = new Float32Array(N), C = new Uint8Array(N * 3);
-    const SPAN = FAR - NEAR, spd = .32 * tt, sl = solid(t), e = ease(b), em = clamp01((t - tScatter) / 260);
+    const SPAN = FAR - NEAR, spd = .32 * tt, em = clamp01((t - E.scatter) / 260), ap = ease(clamp01((t - E.appear) / Math.max(1, T.appear)));
     for (let i = 0; i < N; i++) {
-      /* 1. two seas drifting slowly toward the viewer */
+      /* the two seas, drifting slowly toward the viewer */
       let z = wz[i] - spd; z = NEAR + ((z - NEAR) % SPAN + SPAN) % SPAN;
       const x = wx[i], s = seed[i];
       const wv = .5 * Math.sin(.7 * x + .65 * tt + s) + .35 * Math.sin(1.3 * z - 1.0 * tt) + .4 * Math.sin(.4 * x + .6 * z + .38 * tt + s * .3);
       const y = side[i] * (H0 + .42 * wv);
       let px = W / 2 + x * F / z, py = H / 2 + y * F / z, r = Math.min(7, RS / z), a = clamp01((FAR - z) / .5) * clamp01((z - NEAR) / .6) * (z < 1.7 ? .45 : 1) * (.62 + .38 * Math.sin(tt * 1.6 + s * 3));
       let cr = CORE[0], cg = CORE[1], cb = CORE[2];
-      /* 2. stream into the logo and name, then melt into the solid logo */
-      const k = ease(clamp01((t - tMorph - ld[i]) / MDUR));
+      /* 1. born as a point of light in the centre, then spreading out into the seas */
+      const sp = ease(clamp01((t - E.spread - uSp[i] * T.spreadStagger) / Math.max(1, T.spread)));
+      if (sp < 1) {
+        const ox = W / 2 + jx[i], oy = H / 2 + jy[i], dx = px - ox, dy = py - oy, bend = Math.sin(Math.PI * sp) * curv2[i] * 1.6;
+        px = ox + dx * sp - dy * bend; py = oy + dy * sp + dx * bend; r = 1.1 + (r - 1.1) * sp; a = (.8 + (a - .8) * sp) * ap;
+      }
+      /* 2. fly into the logo and name; each one disappears into the solid logo as it lands */
+      const ld = i < NL ? ldist[i] * T.fill + uFly[i] * 70 : uFly[i] * T.fill;
+      const u = clamp01((t - E.morph - ld) / Math.max(1, T.fly)), k = ease(u);
       if (k > 0) {
         if (i < NL) {
           const dx = lx[i] - px, dy = ly[i] - py, bend = Math.sin(Math.PI * k) * curv[i];
-          px += dx * k - dy * bend; py += dy * k + dx * bend; r += (LR - r) * k; a += (.95 - a) * k; a *= 1 - sl;
+          px += dx * k - dy * bend; py += dy * k + dx * bend; r += (LR - r) * k; a += (.95 - a) * k; a *= 1 - clamp01((u - .74) / .26);
         } else a *= 1 - k;
       }
       if (b > 0) { const tc = i < NL && k > 0 ? [lc[i * 3], lc[i * 3 + 1], lc[i * 3 + 2]] : DOT; cr += (tc[0] - cr) * e; cg += (tc[1] - cg) * e; cb += (tc[2] - cb) * e; }
       /* 3. the logo breaks back into dots that scatter into the background grid */
-      const q = ease(clamp01((t - tScatter - sd[i]) / SDUR));
-      if (t > tScatter) {
-        const a0 = i < NL && k > 0 ? Math.max(a, .95 * sl * em) : a;
+      if (t > E.scatter) {
+        const q = ease(clamp01((t - E.scatter - uSc[i] * T.scatterStagger) / Math.max(1, T.scatter)));
+        const a0 = i < NL && u >= 1 ? Math.max(a, .95 * em) : a;
         const dx = gx[i] - px, dy = gy[i] - py, bend = Math.sin(Math.PI * q) * curv2[i];
         px += dx * q - dy * bend; py += dy * q + dx * bend; r += (DOT_R - r) * q; a = a0 + ((gout[i] ? 0 : DOT_A) - a0) * q;
         cr += (DOT[0] - cr) * q; cg += (DOT[1] - cg) * q; cb += (DOT[2] - cb) * q;
       }
-      X[i] = px; Y[i] = py; Rr[i] = r; Aa[i] = a; C[i * 3] = cr; C[i * 3 + 1] = cg; C[i * 3 + 2] = cb;
+      X[i] = px; Y[i] = py; Rr[i] = r; Aa[i] = a * fadeAll; C[i * 3] = cr; C[i * 3 + 1] = cg; C[i * 3 + 2] = cb;
     }
     const glow = 1 - e;
     if (glow > .01) {
@@ -2361,66 +2392,151 @@ const FX = (() => {
       if (r < 1.25) ctx.fillRect(X[i] - r, Y[i] - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(X[i], Y[i], r, 0, 6.2832); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
-    drawLogo(t, b);
-    /* slow fade in from black */
-    if (t < 1400) { ctx.globalAlpha = 1 - ease(t / 1400); ctx.fillStyle = "#010708"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    tick(t);
-    if (raf !== -1) raf = requestAnimationFrame(frame);
+    drawLogo(t, E, b, fadeAll);
   }
 
-  let revealed = false, dotsOn = false;
-  function tick(t){
-    if (t >= tMorph) cue("morph", 0, (MDUR + MSPREAD) / 1000);
-    if (t >= tSolid + SOLID * .45 - 700) cue("form", .7);
-    if (t >= tBright) { if (!fired.swell) sAmbOut(1.8); cue("swell", 0, bDur / 1000); if (!intro.classList.contains("light")) { intro.classList.add("light"); setTheme("#E3F1EE"); } }
-    if (t >= tCrisp && !intro.classList.contains("crisp")) intro.classList.add("crisp");
-    if (t >= tSweep) cue("shimmer", 0, SWEEP / 1000);
-    if (t >= tSweep + SWEEP * .78) cue("ting");
-    if (wantEnd && tScatter === Infinity && t >= tSweep + SWEEP + 450) startScatter(t);
-    if (!revealed && t >= tScatter + 900) {
-      revealed = true; cv.classList.add("under"); root.classList.add("reveal"); root.classList.remove("intro-on");
-      intro.style.pointerEvents = "none"; setTimeout(() => { intro.remove(); root.classList.remove("reveal"); }, 1300);
-    }
-    if (!dotsOn && t >= tScatter + SSPREAD + SDUR - 500) { dotsOn = true; root.classList.add("dots-on"); cv.classList.add("fade"); }
-    if (t >= tScatter + SSPREAD + SDUR + 450) {
-      cancelAnimationFrame(raf); raf = -1; cv.remove();
-      if (S.ac) setTimeout(() => { try { S.ac.close(); } catch(e){} }, 4500);
-    }
+  /* "— REVIEW CENTER —" and the tagline: shown on the canvas logo's schedule */
+  function overlay(t, E){
+    const sub = inner.querySelector(".intro-sub"), tag = inner.querySelector(".intro-tag"), path = tag && tag.querySelector("path");
+    const gone = ease(clamp01((t - E.scatter) / 600)), k1 = ease(clamp01((t - E.crisp) / 800)), k2 = ease(clamp01((t - E.crisp - 200) / 800)), k3 = ease(clamp01((t - E.crisp - 350) / 1100));
+    if (sub) { sub.style.opacity = k1 * (1 - gone); sub.style.transform = "translateY(" + (6 * (1 - k1)).toFixed(2) + "px)"; sub.querySelectorAll("i").forEach(i => i.style.transform = "scaleX(" + k1.toFixed(3) + ")"); }
+    if (tag) { tag.style.opacity = k2 * (1 - gone); tag.style.transform = "translateY(" + (6 * (1 - k2)).toFixed(2) + "px)"; }
+    if (path) path.style.strokeDashoffset = (240 * (1 - k3)).toFixed(1);
+    inner.style.transform = gone > 0 ? "scale(" + (1 + .04 * gone).toFixed(4) + ")" : "";
+    inner.style.filter = gone > 0 ? "blur(" + (8 * gone).toFixed(2) + "px)" : "";
   }
-  function startScatter(t){
-    tScatter = t;
-    if (tBright === Infinity || tBright > t) { tBright = t; bDur = 520; intro.classList.add("light"); setTheme("#E3F1EE"); }
-    ["morph", "form", "swell", "shimmer", "ting"].forEach(k => { if (!fired[k] && t < (k === "ting" ? tSweep + SWEEP : tSweep)) fired[k] = 1; });
-    sAmbOut(1.2); cue("scatter");
-    intro.classList.add("gone");
-    try { sessionStorage.setItem("mf_intro", "1"); } catch(e){}
-  }
-  function skip(){ if (!on || tScatter !== Infinity) return; wantEnd = true; startScatter(now()); }
-  function finishInstantly(){ on = false; root.classList.remove("intro-on"); root.classList.add("nointro"); if (intro) intro.remove(); if (cv) cv.remove(); setTheme("#E3F1EE"); }
 
-  async function start(){
-    if (!on) { if (intro) intro.remove(); if (cv) cv.remove(); return; }
+  /* sounds: fired as the playhead crosses each moment (only while playing) */
+  function cues(a, b, E){
+    const S = o.sound ? o.sound() : null;
+    const list = [["birth", E.appear], ["spread", E.spread, (T.spread + T.spreadStagger) / 1000], ["amb", E.spread + 250], ["morph", E.morph, (T.fly + T.fill) / 1000],
+      ["form", E.full - 900, null, .7], ["swell", E.bright, E.bDur / 1000], ["shimmer", E.sweep, T.glow / 1000], ["ting", E.ting], ["scatter", E.scatter]];
+    list.forEach(([name, at, arg, lead]) => {
+      if (fired[name] || !(at > a && at <= b)) return;
+      fired[name] = 1;
+      if (skipAt !== null && name !== "scatter" && at > skipAt) return;
+      if (!S) return;
+      if (name === "amb") { if (!amb && b < E.bright) amb = S.fx.ambience(S.ac.currentTime + .02); return; }
+      S.fx[name](S.ac.currentTime + .02 + (lead || 0), arg);
+    });
+    if (E.bright > a && E.bright <= b) ambOut(1.8);
+    if (E.scatter > a && E.scatter <= b) ambOut(1.2);
+  }
+  function ambOut(sec){ const S = o.sound ? o.sound() : null; if (amb && S){ const g = amb.gain, t = S.ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(.0001, g.value), t); g.exponentialRampToValueAtTime(.0001, t + sec); } amb = null; }
+
+  function phases(a, b, E){
+    const hit = (k, at) => { if (!fired["_" + k] && at <= b) { fired["_" + k] = 1; return true; } return false; };
+    if (hit("bright", E.bright) && o.onBright) o.onBright();
+    if (hit("scatter", E.scatter) && o.onScatter) o.onScatter();
+    if (hit("reveal", E.reveal) && o.onReveal) o.onReveal();
+    if (hit("dots", E.dots) && o.onDots) o.onDots();
+    if (hit("end", E.end) && o.onEnd) { playing = false; o.onEnd(); }
+  }
+
+  function step(t){
+    const s = mfSchedule(T);
+    if (!ready && t >= s.morph + delayMorph) delayMorph = t - s.morph;           /* still drawing the logo: wait in the sea */
+    let E = eff();
+    if (!wantEnd && skipAt === null && t >= E.scatter) { delayScatter += t - E.scatter; E = eff(); } /* sign-in data not ready: hold the logo */
+    draw(t, E); overlay(t, E);
+    if (playing) { cues(prevT, t, E); phases(prevT, t, E); }
+    prevT = t; tCur = t;
+    if (o.onTick) o.onTick(t, E);
+  }
+  function loop(){ if (!playing) return; step(performance.now() - t0); if (playing) raf = requestAnimationFrame(loop); }
+
+  return {
+    init(){ size(); particles(); },
+    async prepare(){ ready = await targets(); return ready; },
+    play(from){ cancelAnimationFrame(raf); from = from || 0; for (const k in fired) delete fired[k]; t0 = performance.now() - from; prevT = from - .001; playing = true; raf = requestAnimationFrame(loop); },
+    pause(){ playing = false; cancelAnimationFrame(raf); ambOut(.3); },
+    seek(t){ this.pause(); delayMorph = 0; delayScatter = 0; skipAt = null; step(Math.max(0, t)); },
+    skip(){ if (skipAt === null && playing) { const t = performance.now() - t0; if (t < eff().scatter) { skipAt = t; wantEnd = true; } } },
+    allowEnd(){ wantEnd = true; },
+    lateAmb(){ const S = o.sound ? o.sound() : null, E = eff(); if (S && !amb && playing && skipAt === null && tCur >= E.spread && tCur < E.bright) amb = S.fx.ambience(S.ac.currentTime + .02); },
+    ambOut,
+    setTiming(t){ T = Object.assign({}, MF_TIMING, t || {}); },
+    timing(){ return Object.assign({}, T); },
+    schedule(){ return eff(); },
+    time(){ return tCur; },
+    isPlaying(){ return playing; },
+    isReady(){ return ready; },
+    stop(){ playing = false; cancelAnimationFrame(raf); }
+  };
+}
+
+/* ---------- Start: play the opening ---------- */
+const INTRO = (() => {
+  const root = document.documentElement, cv = $("#fx"), intro = $("#intro"), inner = $("#intro-inner");
+  const on = !root.classList.contains("nointro") && !!cv && !!intro;
+  const S = { ac: null, fx: null, muted: store.get("mf_sound") === "off" };
+  let eng = null;
+  const sOn = () => !!(S.ac && S.ac.state === "running" && !S.muted);
+  function sInit(){ if (S.ac || S.muted) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { S.ac = new C(); S.fx = makeSfx(S.ac); } catch(e){ S.ac = null; } }
+  function sPill(){
+    const b = $("#ic-snd"); if (!b) return;
+    const st = S.muted ? "off" : sOn() ? "on" : "ask"; b.dataset.st = st;
+    b.innerHTML = st === "on" ? '<i class="ti ti-volume"></i><span>Sound on</span>' : st === "off" ? '<i class="ti ti-volume-off"></i><span>Sound off</span>' : '<i class="ti ti-volume-3"></i><span>Tap for sound</span>';
+  }
+  /* browsers keep sound off until the first tap; the installed app may allow it right away */
+  function sUnlock(){ if (S.muted) return; sInit(); if (!S.ac) return; S.ac.resume().then(() => { sPill(); if (eng) eng.lateAmb(); }).catch(() => {}); }
+  function sToggle(){
+    if (S.muted){ S.muted = false; store.set("mf_sound", "on"); sUnlock(); }
+    else if (!sOn()) sUnlock();
+    else { S.muted = true; store.set("mf_sound", "off"); if (eng) eng.ambOut(.4); setTimeout(() => S.ac && S.ac.suspend(), 450); }
+    sPill();
+  }
+  function cleanup(){ if (intro && intro.isConnected) intro.remove(); if (cv && cv.isConnected) cv.remove(); }
+  function start(){
+    if (!on) { cleanup(); return; }
     try {
-      size(); makeSprite(); particles(); t0 = performance.now();
-      intro.classList.add("live"); raf = requestAnimationFrame(frame);
-      /* sound: plays right away where the browser allows it (e.g. the installed app); otherwise the first tap turns it on */
-      sInit(); if (S.ac) { S.ac.resume().catch(() => {}); setTimeout(() => { sAmb(); sPill(); }, 250); } sPill();
+      eng = MFIntro({ stage: intro, canvas: cv, inner, timing: MF_TIMING, holdForData: true, sound: () => sOn() ? S : null,
+        onBright(){ intro.classList.add("light"); setTheme("#E3F1EE"); },
+        onScatter(){ intro.classList.add("gone"); try { sessionStorage.setItem("mf_intro", "1"); } catch(e){} },
+        onReveal(){ cv.classList.add("under"); root.classList.add("reveal"); root.classList.remove("intro-on"); intro.style.pointerEvents = "none"; setTimeout(() => { if (intro.isConnected) intro.remove(); root.classList.remove("reveal"); }, 1300); },
+        onDots(){ root.classList.add("dots-on"); },
+        onEnd(){ eng.stop(); cleanup(); if (S.ac) setTimeout(() => { try { S.ac.close(); } catch(e){} }, 4500); } });
+      eng.init(); intro.classList.add("live"); eng.play(0);
+      sInit(); if (S.ac) { S.ac.resume().catch(() => {}); setTimeout(sPill, 250); } sPill();
       intro.addEventListener("pointerdown", e => { if (!e.target.closest(".ic-btn")) sUnlock(); });
       $("#ic-snd").addEventListener("click", e => { e.stopPropagation(); sToggle(); });
-      $("#ic-skip").addEventListener("click", e => { e.stopPropagation(); sUnlock(); skip(); });
-      document.addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") skip(); });
-      addEventListener("resize", () => { if (raf !== -1 && tScatter === Infinity) skip(); });
-      const ok = await targets();
-      if (tScatter !== Infinity) return;
-      const t = Math.max(SEA, now());
-      if (ok) { tMorph = t; tSolid = t + MSPREAD + MDUR - 1050; tBright = tSolid + SOLID + 500; tCrisp = tBright + 650; tSweep = tBright + bDur + 250; }
-      else { tBright = t + 600; tCrisp = t + 900; tSweep = t + 2000; setTimeout(skip, 1600); }
-    } catch(e) { finishInstantly(); }
+      $("#ic-skip").addEventListener("click", e => { e.stopPropagation(); sUnlock(); eng.skip(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") eng.skip(); });
+      addEventListener("resize", () => eng.skip());
+      eng.prepare().then(ok => { if (!ok) eng.skip(); }).catch(() => eng.skip());
+    } catch(e) { root.classList.remove("intro-on"); root.classList.add("nointro"); cleanup(); setTheme("#E3F1EE"); }
   }
-  return { start, ready(){ wantEnd = true; }, skip, _times: () => ({ tMorph, tSolid, tBright, tSweep, tScatter, t0 }), _fired: fired };
+  return { start, ready(){ if (eng) eng.allowEnd(); } };
 })();
-function afterIntro(){ FX.ready(); }
-FX.start();
+
+/* ---------- Background dots that ripple while something is processing (sign-in) ---------- */
+const DOTS = (() => {
+  const GRID = 34; let cv = null, ctx = null, raf = 0, on = false, t0 = 0, ox = 0, oy = 0, W = 0, H = 0, DPR = 1, k = 0;
+  function frame(){
+    const t = (performance.now() - t0) / 1000; k += ((on ? 1 : 0) - k) * .08;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#13A58C";
+    const cols = Math.ceil(W / GRID), rows = Math.ceil(H / GRID);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const x = GRID / 2 + c * GRID, y = GRID / 2 + r * GRID, d = Math.hypot(x - ox, y - oy);
+      const w = Math.pow(Math.max(0, Math.cos(((d - t * 320) / 240) * Math.PI * 2)), 10) * Math.exp(-d / 1100) * k;
+      if (w < .03) continue;
+      ctx.globalAlpha = .12 + .5 * w; ctx.beginPath(); ctx.arc(x, y, 1.4 + 2.8 * w, 0, 6.2832); ctx.fill();
+    }
+    if (on || k > .02) raf = requestAnimationFrame(frame); else { ctx.clearRect(0, 0, W, H); raf = 0; }
+  }
+  return {
+    start(el){
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (!cv){ cv = document.createElement("canvas"); cv.id = "dotfx"; cv.setAttribute("aria-hidden", "true"); const bg = document.querySelector(".bg"); bg.parentNode.insertBefore(cv, bg.nextSibling); ctx = cv.getContext("2d"); }
+      W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+      const r = el ? el.getBoundingClientRect() : null; ox = r ? r.left + r.width / 2 : W / 2; oy = r ? r.top + r.height / 2 : H / 2;
+      if (!on){ on = true; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(frame); }
+    },
+    stop(){ on = false; }
+  };
+})();
+function afterIntro(){ INTRO.ready(); }
+INTRO.start();
 
 $("#l-email").value = store.get("rcp_email") || "";
 (async () => {
