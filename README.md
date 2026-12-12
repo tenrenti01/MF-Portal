@@ -1,4 +1,4 @@
-# MindForge (rc-portal)
+# MF-Portal (MindForge)
 
 MindForge: a login page where students open the learning materials they have access to.
 
