@@ -244,7 +244,7 @@ const store = {
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
-const ICONS = {PHARMCHEM:"ti-flask",BIOCHEM:"ti-dna",PCOG:"ti-leaf",MICROPARA:"ti-virus",PCOL:"ti-pill",PHARMACEUTICS:"ti-prescription",PHARCAL:"ti-calculator",HOSPCLIN:"ti-building-hospital",QAQC:"ti-checklist",PUBHEALTH:"ti-heartbeat"};
+const ICONS = {MOD1:"ti-flask",MOD2:"ti-leaf",MOD3:"ti-building-hospital",MOD4:"ti-pill",MOD5:"ti-prescription",MOD6:"ti-checklist"};
 
 let TOKEN = store.get("rcp_token");
 let ME = null, ADMIN = null, TAB = "students", current = null, toastTimer = null;
@@ -341,7 +341,7 @@ function renderSubjects(list){
     const ready = s.items.filter(m => m.ready).length;
     return '<article class="card subj" style="--d:' + (i * 70) + 'ms">' +
       '<div class="subj-head"><div class="tile"><i class="ti ' + (ICONS[s.code.toUpperCase()] || "ti-book-2") + '"></i></div>' +
-      '<div class="grow"><span class="pill">' + esc(s.code) + ' · ' + ready + ' of ' + s.items.length + ' ready</span><h3>' + esc(s.name) + '</h3></div></div>' +
+      '<div class="grow"><span class="pill">' + ready + ' of ' + s.items.length + ' ready</span><h3>' + esc(s.name) + '</h3></div></div>' +
       '<div class="decks">' + s.items.map(m =>
         '<button class="deck' + (m.ready ? '' : ' soon') + '" data-id="' + esc(m.id) + '">' +
         '<span class="tile ' + (m.ready ? 'soft' : 'gray') + ' sm"><i class="ti ti-presentation"></i></span>' +
@@ -431,13 +431,13 @@ function whoLabel(w){
 function whatLabel(w){
   if (String(w).toUpperCase() === "ALL") return "All materials";
   const s = ADMIN.subjects.find(x => x.code.toLowerCase() === String(w).toLowerCase());
-  if (s) return "Subject: " + s.name;
+  if (s) return s.name;
   const m = ADMIN.materials.find(x => x.id.toLowerCase() === String(w).toLowerCase());
   return m ? "Deck: " + m.title : w;
 }
 function rAccess(){
   const a = ADMIN.access;
-  return head("Access · " + a.length + (a.length === 1 ? " rule" : " rules"), "Who can open what", "A student sees a deck when any rule matches their email, their batch, or Everyone.",
+  return head("Access · " + a.length + (a.length === 1 ? " rule" : " rules"), "Who can open what", "A student sees a deck when any rule matches their email, their batch, or Everyone. Give a whole module or one deck.",
       reloadBtn + '<button class="btn primary" data-act="addAccess"><i class="ti ti-plus"></i><span>Give access</span></button>') +
     (a.length ? '<div class="table"><table><thead><tr><th>Who</th><th>What</th><th>From</th><th>Until</th><th>Note</th><th></th></tr></thead><tbody>' +
     a.map((g, i) => '<tr><td><b>' + esc(whoLabel(g.who)) + '</b></td><td>' + esc(whatLabel(g.what)) + '</td>' +
@@ -449,7 +449,7 @@ function rMaterials(){
   const m = ADMIN.materials, ready = m.filter(x => x.ready).length, subj = {};
   ADMIN.subjects.forEach(s => subj[s.code.toLowerCase()] = s.name);
   return head("Materials · " + ready + " of " + m.length + " ready", "Your decks", "Add or edit decks in the Materials tab of your Google Sheet. Paste a deck's link in the Link column to make it open.", reloadBtn) +
-    '<div class="table"><table><thead><tr><th>ID</th><th>Title</th><th>Subject</th><th>Status</th><th>Link</th></tr></thead><tbody>' +
+    '<div class="table"><table><thead><tr><th>ID</th><th>Title</th><th>Module</th><th>Status</th><th>Link</th></tr></thead><tbody>' +
     m.map(x => '<tr><td>' + esc(x.id) + '</td><td><b>' + esc(x.title) + '</b></td><td>' + esc(subj[x.subject.toLowerCase()] || x.subject) + '</td>' +
       '<td><span class="status ' + (x.status.toLowerCase() === "live" ? "ok" : "no") + '">' + esc(x.status || "Not set") + '</span></td>' +
       '<td>' + (x.ready ? '<span class="status ok">Ready</span>' : '<span class="status off">Not yet</span>') + '</td></tr>').join("") +
@@ -523,7 +523,7 @@ function accessForm(){
     (batches.length ? '<optgroup label="Batches">' + batches.map(b => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join("") + '</optgroup>' : '') +
     '<optgroup label="Students">' + ADMIN.users.map(u => '<option value="' + esc(u.email) + '">' + esc(u.name || u.email) + ' · ' + esc(u.email) + '</option>').join("") + '</optgroup></select></label>' +
     '<label>What<select id="a-what"><option value="ALL">All materials</option>' +
-    '<optgroup label="Whole subject">' + ADMIN.subjects.map(s => '<option value="' + esc(s.code) + '">' + esc(s.name) + '</option>').join("") + '</optgroup>' +
+    '<optgroup label="Whole module">' + ADMIN.subjects.map(s => '<option value="' + esc(s.code) + '">' + esc(s.name) + '</option>').join("") + '</optgroup>' +
     '<optgroup label="One deck">' + ADMIN.materials.map(m => '<option value="' + esc(m.id) + '">' + esc(m.title) + '</option>').join("") + '</optgroup></select></label>' +
     '<div class="grid2"><label>From<input type="date" id="a-from"></label><label>Until<input type="date" id="a-until"></label></div>' +
     '<label>Note<input id="a-note" placeholder="Enrolled for the March review"></label>' +
