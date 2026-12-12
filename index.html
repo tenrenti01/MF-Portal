@@ -2060,7 +2060,7 @@ function setTheme(c){ if (THEME) THEME.setAttribute("content", c); }
 
 /* ===== Mind Forge opening engine: shared by the portal and the timing tuner =====
    Every part's duration (milliseconds) lives in MF_TIMING. The tuner's "Copy settings" gives a new MF_TIMING line. */
-const MF_TIMING = {dark:400, appear:600, spread:1500, spreadStagger:400, seaHold:500, fly:2000, fill:1000, darkLogoHold:1500, daylight:1200, taglineDelay:650, preGlow:1000, glow:1900, tingAt:80, holdAfter:1700, scatter:1400, scatterStagger:300, cardDelay:900};
+const MF_TIMING = {dark:400, appear:600, spread:1500, spreadStagger:150, seaHold:500, fly:1750, fill:1000, darkLogoHold:1500, daylight:1100, taglineDelay:1600, preGlow:1450, glow:1900, tingAt:80, holdAfter:1700, scatter:1400, scatterStagger:300, cardDelay:900};
 
 /* the moments (ms from the start) that follow from the durations */
 function mfSchedule(T){
