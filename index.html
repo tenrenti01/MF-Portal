@@ -192,7 +192,7 @@ h1.hi{font-family:var(--display);margin:2px 0 0;font-size:34px;line-height:1.12;
 .deck .t{display:block;font-weight:600;font-size:14.5px;line-height:1.35}
 .deck .c{display:block;font-size:12.5px;color:var(--muted)}
 .deck .go{font-size:18px;color:var(--faint);transition:transform .3s var(--ease),color .3s}
-.deck:hover .go{transform:translate(2px,-2px);color:var(--ember-d)}
+.deck:hover .go{transform:translateX(3px);color:var(--ember-d)}
 .deck.soon{cursor:default}
 .deck.soon:hover{background:#F8F6F3}
 .deck.soon:hover .go{transform:none;color:var(--faint)}
@@ -242,6 +242,33 @@ td.right{text-align:right;white-space:nowrap}
 .toast i{font-size:18px;color:#FDBA74}
 .toast.bad i{color:#FDA29B}
 
+/* deck viewer + watermark */
+html.viewing,html.viewing body{overflow:hidden}
+.viewer{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:#0E0C0B;opacity:0;visibility:hidden;transition:opacity .55s var(--ease),visibility .55s}
+.viewer.in{opacity:1;visibility:visible}
+.vw-bar{flex:none;position:relative;z-index:3;display:flex;align-items:center;gap:10px;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:var(--char);color:#FFFFFF;box-shadow:0 1px 0 rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.28)}
+.vw-btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 8px;border:0;border-radius:11px;background:rgba(255,255,255,.08);color:#FFFFFF;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .3s var(--ease),transform .3s var(--ease)}
+.vw-btn:hover{background:rgba(255,255,255,.16)}
+.vw-btn:active{transform:scale(.95)}
+.vw-btn .ti{font-size:17px}
+.vw-btn.sq{width:34px;padding:0;justify-content:center}
+.vw-logo{width:22px;height:22px;flex:none;filter:drop-shadow(0 3px 8px rgba(242,113,28,.35))}
+.vw-title{flex:1;min-width:0;text-align:center;font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-who{display:inline-flex;align-items:center;gap:6px;max-width:260px;height:34px;padding:0 11px;border-radius:11px;background:rgba(242,113,28,.12);color:#FDBA74;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.vw-who span{overflow:hidden;text-overflow:ellipsis}
+.vw-who .ti{font-size:16px;color:#F2711C;flex:none}
+.vw-body{position:relative;flex:1;min-height:0;overflow:hidden;background:#0E0C0B}
+.vw-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0E0C0B}
+.wm{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+.wm i{position:absolute;right:0;bottom:0;background-repeat:repeat;animation:wmDrift 80s linear infinite;will-change:transform}
+@keyframes wmDrift{to{transform:translate3d(var(--tw),var(--th),0)}}
+@media (max-width:640px){
+  .vw-btn .lbl,.vw-who span{display:none}
+  .vw-btn{padding:0 9px}
+  .vw-who{padding:0 9px}
+  .vw-title{text-align:left;font-size:13px}
+}
+
 @media (max-width:860px){
   .login-card{grid-template-columns:1fr;max-width:460px}
   .forge{min-height:0;padding:26px 24px 24px;gap:18px}
@@ -263,6 +290,7 @@ td.right{text-align:right;white-space:nowrap}
   .sparks{display:none}
   .intro{display:none}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-delay:0s!important}
+  .wm i{animation:none!important}
 }
 </style>
 </head>
@@ -409,6 +437,16 @@ td.right{text-align:right;white-space:nowrap}
   </div>
 </div>
 <div class="launch" id="launch" aria-live="polite"><div class="launch-inner"><div class="tile"><i class="ti ti-presentation"></i></div><div class="kick">Opening</div><b id="launch-title">Your deck</b><div class="bar"><i></i></div></div></div>
+<section class="viewer" id="viewer" aria-hidden="true">
+  <div class="vw-bar">
+    <button class="vw-btn" id="vw-back" aria-label="Back to MindForge"><i class="ti ti-arrow-left"></i><svg class="vw-logo" aria-hidden="true"><use href="#mf-logo"/></svg><span class="lbl">MindForge</span></button>
+    <div class="vw-title" id="vw-title">Deck</div>
+    <div class="vw-who" title="This deck is marked with your account"><i class="ti ti-shield-lock"></i><span id="vw-who">you</span></div>
+    <button class="vw-btn sq" id="vw-fs" aria-label="Full screen"><i class="ti ti-maximize"></i></button>
+  </div>
+  <div class="vw-body" id="vw-body">
+  </div>
+</section>
 <div class="toast" id="toast" role="status"><i class="ti ti-circle-check"></i><span></span></div>
 
 <script>
@@ -487,7 +525,7 @@ $("#f-login").addEventListener("submit", async e => {
   } catch(err){ msg.textContent = err.message; }
   finally { busy($("#l-btn"), false); }
 });
-function signOutLocal(msg){ $("#launch").classList.remove("in"); TOKEN = null; ME = null; ADMIN = null; store.del("rcp_token"); closeModal(); go("login"); $("#l-msg").textContent = msg || ""; }
+function signOutLocal(msg){ closeViewer(); $("#launch").classList.remove("in"); TOKEN = null; ME = null; ADMIN = null; store.del("rcp_token"); closeModal(); go("login"); $("#l-msg").textContent = msg || ""; }
 async function signOut(){
   const t = TOKEN; signOutLocal("");
   if (t) { try { await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"logout", token:t})}); } catch(e){} }
@@ -530,7 +568,7 @@ function renderSubjects(list){
         '<button class="deck' + (m.ready ? '' : ' soon') + '" data-id="' + esc(m.id) + '">' +
         '<span class="tile ' + (m.ready ? 'soft' : 'gray') + ' sm"><i class="ti ti-presentation"></i></span>' +
         '<span class="grow"><span class="t">' + esc(m.title) + '</span><span class="c">' + (m.ready ? 'Interactive deck' : 'Coming soon') + '</span></span>' +
-        '<i class="ti ' + (m.ready ? 'ti-arrow-up-right' : 'ti-clock') + ' go"></i></button>').join("") +
+        '<i class="ti ' + (m.ready ? 'ti-arrow-right' : 'ti-clock') + ' go"></i></button>').join("") +
       '</div></article>';
   }).join("");
   setTimeout(() => box.querySelectorAll(".rf").forEach(c => { c.style.strokeDashoffset = c.dataset.off; }), 650);
@@ -544,7 +582,7 @@ $("#h-subjects").addEventListener("click", async e => {
   $("#launch").classList.add("in");
   try {
     const j = await call("open", {id: b.dataset.id});
-    setTimeout(() => window.location.assign(j.url), 350);
+    openViewer(j.url, b.querySelector(".t").textContent, b.dataset.id);
   } catch(err){
     $("#launch").classList.remove("in");
     b.classList.remove("loading");
@@ -554,6 +592,127 @@ $("#h-subjects").addEventListener("click", async e => {
 window.addEventListener("pageshow", e => {
   if (e.persisted) { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading").forEach(x => x.classList.remove("loading")); }
 });
+
+/* ---------- Deck viewer with the signed-in student's watermark ---------- */
+let VIEW = null;
+const WM = {tile: null, box: null, timer: null, obs: null, strikes: 0};
+if (location.hash === "#deck") history.replaceState(null, "", location.pathname + location.search);
+
+function wmTile(lines){
+  const TW = 420, TH = 250, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const c = document.createElement("canvas"); c.width = TW * dpr; c.height = TH * dpr;
+  const x = c.getContext("2d"); x.scale(dpr, dpr);
+  x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+  const stamp = (cx, cy) => {
+    x.save(); x.translate(cx, cy); x.rotate(-24 * Math.PI / 180);
+    lines.forEach((t, i) => {
+      x.font = (i ? "600 11.5px " : "800 15px ") + "Inter, system-ui, -apple-system, sans-serif";
+      const y = (i - (lines.length - 1) / 2) * 18;
+      x.lineWidth = 2.2; x.strokeStyle = "rgba(0,0,0,.26)"; x.strokeText(t, 0, y);
+      x.fillStyle = "rgba(255,255,255,.40)"; x.fillText(t, 0, y);
+    });
+    x.restore();
+  };
+  [[.25, .27], [.75, .77]].forEach(p => { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) stamp(TW * (p[0] + dx), TH * (p[1] + dy)); });
+  return {url: c.toDataURL("image/png"), TW: TW, TH: TH};
+}
+function wmMount(){
+  const body = $("#vw-body");
+  body.querySelectorAll(".wm").forEach(n => n.remove());
+  const w = document.createElement("div"); w.className = "wm"; w.setAttribute("aria-hidden", "true");
+  const i = document.createElement("i"), t = WM.tile;
+  i.style.cssText = "top:-" + t.TH + "px;left:-" + t.TW + "px;background-image:url(" + t.url + ");background-size:" + t.TW + "px " + t.TH + "px;--tw:" + t.TW + "px;--th:" + t.TH + "px";
+  w.appendChild(i); body.appendChild(w);
+  WM.box = w; WM.css = i.style.cssText;
+}
+function wmIntact(){
+  const w = WM.box, body = $("#vw-body"), f = $("#vw-frame");
+  if (!f) return true;
+  if (!w || !w.isConnected || w.parentNode !== body || w.className !== "wm" || w.getAttribute("style")) return false;
+  const i = w.firstElementChild;
+  if (!i || i.tagName !== "I" || w.children.length !== 1 || i.style.cssText !== WM.css) return false;
+  const a = getComputedStyle(w), b = getComputedStyle(i), fr = getComputedStyle(f);
+  const plain = v => !v || v === "none";
+  const shown = s => s.display !== "none" && s.visibility === "visible" && +s.opacity > .99 && plain(s.filter) && plain(s.clipPath) && (!s.mixBlendMode || s.mixBlendMode === "normal") && plain(s.maskImage) && plain(s.webkitMaskImage);
+  if (!shown(a) || !shown(b) || a.zIndex !== "2" || a.position !== "absolute") return false;
+  if (fr.zIndex !== "auto" || f.getAttribute("style")) return false;
+  if (b.backgroundImage.indexOf(WM.tile.url.slice(-48)) < 0) return false;
+  const r = w.getBoundingClientRect(), rb = body.getBoundingClientRect();
+  return Math.abs(r.width - rb.width) < 2 && Math.abs(r.height - rb.height) < 2 && Math.abs(r.top - rb.top) < 2 && Math.abs(r.left - rb.left) < 2;
+}
+function wmCheck(){
+  if (!VIEW || !VIEW.shown || wmIntact()) return;
+  WM.strikes++;
+  if (WM.strikes >= 3){ closeViewer(); toast("The deck was closed because its watermark was changed.", true); return; }
+  wmMount();
+}
+function wmStart(){
+  wmStop();
+  WM.obs = new MutationObserver(() => setTimeout(wmCheck, 0));
+  WM.obs.observe($("#vw-body"), {childList: true, subtree: true, attributes: true});
+  WM.timer = setInterval(wmCheck, 1000);
+}
+function wmStop(){ if (WM.obs) WM.obs.disconnect(); clearInterval(WM.timer); WM.obs = null; WM.timer = null; }
+
+function openViewer(url, title, id){
+  const when = new Date().toLocaleString("en-US", {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
+  const name = (ME && ME.name) || "", email = (ME && ME.email) || store.get("rcp_email") || "";
+  WM.tile = wmTile([name || email, email, "Opened " + when]);
+  WM.strikes = 0;
+  VIEW = {id: id};
+  $("#vw-title").textContent = title;
+  $("#vw-who").textContent = email;
+  wmMount(); wmStart();
+  const v = $("#viewer"), body = $("#vw-body");
+  body.querySelectorAll("iframe").forEach(n => n.remove());
+  const f = document.createElement("iframe");
+  f.id = "vw-frame"; f.title = title; f.referrerPolicy = "no-referrer";
+  f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-popups allow-downloads");
+  let shown = false;
+  const mine = VIEW;
+  const reveal = () => {
+    if (shown || VIEW !== mine) return; shown = true; mine.shown = true;
+    v.classList.add("in"); v.setAttribute("aria-hidden", "false");
+    setTimeout(() => { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading").forEach(x => x.classList.remove("loading")); }, 350);
+    try { f.focus(); f.contentWindow.focus(); } catch(e){}
+  };
+  f.onload = reveal;
+  setTimeout(reveal, 9000);
+  f.src = url;
+  body.insertBefore(f, body.firstChild);
+  document.documentElement.classList.add("viewing");
+  history.pushState({mfDeck: 1}, "", location.pathname + location.search + "#deck");
+}
+function closeViewer(){
+  if (!VIEW) return;
+  VIEW = null; wmStop();
+  const fsOn = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fsOn){ try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(e){} }
+  const v = $("#viewer");
+  v.classList.remove("in"); v.setAttribute("aria-hidden", "true");
+  $("#launch").classList.remove("in");
+  document.documentElement.classList.remove("viewing");
+  document.querySelectorAll(".deck.loading").forEach(x => x.classList.remove("loading"));
+  setTimeout(() => { if (!VIEW) $("#vw-body").querySelectorAll("iframe, .wm").forEach(n => n.remove()); }, 600);
+  if (history.state && history.state.mfDeck) history.back();
+}
+window.addEventListener("popstate", () => { if (VIEW) closeViewer(); });
+$("#vw-back").onclick = () => closeViewer();
+const canFS = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+$("#vw-fs").hidden = !canFS;
+$("#vw-fs").onclick = () => {
+  const v = $("#viewer"), on = document.fullscreenElement || document.webkitFullscreenElement;
+  try {
+    if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (v.requestFullscreen || v.webkitRequestFullscreen).call(v);
+  } catch(e){}
+  setTimeout(() => { try { $("#vw-frame").contentWindow.focus(); } catch(e){} }, 300);
+};
+["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => {
+  const on = document.fullscreenElement || document.webkitFullscreenElement;
+  $("#vw-fs i").className = "ti " + (on ? "ti-minimize" : "ti-maximize");
+  if (VIEW) setTimeout(wmCheck, 50);
+}));
 
 $("#b-pw").onclick = () => openModal("Change password",
   '<form id="f-pw" class="form"><label>Current password<input type="password" id="p-old" autocomplete="current-password"></label>' +
