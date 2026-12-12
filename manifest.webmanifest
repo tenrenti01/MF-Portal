@@ -1,0 +1,24 @@
+{
+  "id": "/MF-Portal/",
+  "name": "MindForge",
+  "short_name": "MindForge",
+  "description": "MindForge pharmacy board review: interactive 3D lesson decks, one login.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E3F1EE",
+  "theme_color": "#E3F1EE",
+  "categories": ["education"],
+  "lang": "en",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "shot-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Sign in to MindForge"},
+    {"src": "shot-phone.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Your MindForge modules and 3D decks"}
+  ]
+}

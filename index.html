@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E3F1EE">
 <title>MindForge</title>
+<meta name="description" content="MindForge pharmacy board review: interactive 3D lesson decks, one login.">
+<meta name="application-name" content="MindForge">
+<meta name="apple-mobile-web-app-title" content="MindForge">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233BD3C0'/%3E%3Cstop offset='.5' stop-color='%2317B3A3'/%3E%3Cstop offset='1' stop-color='%230E8F81'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='12' fill='url(%23g)'/%3E%3Cpath d='M8.5 29V13.5l7.5 9 7.5-9V29' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M30 8.5l1.4 3.9 3.9 1.4-3.9 1.4L30 19.1l-1.4-3.9-3.9-1.4 3.9-1.4z' fill='%23fff'/%3E%3C/svg%3E">
 <script>try{if(sessionStorage.getItem("mf_intro"))document.documentElement.classList.add("nointro")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -372,6 +381,22 @@ html.booking,html.booking body{overflow:hidden}
 /* once a card has floated in, it never replays its entrance (so filters can glide it instead) */
 .folder.seen,.fc.seen{animation:none;opacity:1;transform:none}
 .fc.seen:hover{transform:translateY(-5px)}
+/* app install + brand bar */
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
+.appbar .mark{width:40px;height:40px}
+.appbar .word{font-size:22px}
+.inst-btn i{color:var(--teal-d)}
+.inst-login{display:flex;margin:14px auto 0;height:46px}
+.inst-sheet{display:grid;gap:16px}
+.inst-app{display:flex;align-items:center;gap:16px;padding:16px;border-radius:22px;background:linear-gradient(160deg,#F1FAF8,#E0F2EE)}
+.inst-app img{width:72px;height:72px;border-radius:18px;box-shadow:0 10px 22px rgba(14,147,132,.30)}
+.inst-app b{display:block;font-size:20px;font-weight:800;font-style:italic}
+.inst-app span{font-size:13px;color:var(--muted)}
+.inst-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.inst-steps li{display:flex;align-items:center;gap:14px;font-size:14.5px;line-height:1.45}
+.inst-steps .tile{width:44px;height:44px;border-radius:15px;font-size:21px}
+.inst-steps b{color:var(--ink)}
+@media (display-mode: standalone){.inst-btn{display:none !important}}
 /* capture shield */
 .shield{position:fixed;inset:0;z-index:48;display:grid;place-items:center;padding:24px;background:#000000;opacity:0;visibility:hidden;transition:opacity .8s var(--ease),visibility .8s}
 .shield.on{opacity:1;visibility:visible;transition:none}
@@ -472,6 +497,10 @@ html.viewing,html.viewing body{overflow:hidden}
   .top-actions .btn span{display:none}
   .top-actions .btn{padding:0 13px}
   .app{padding:18px 18px 130px}
+  .appbar .inst-btn span{display:none}
+  .appbar .inst-btn{width:46px;padding:0}
+  .appbar .word{font-size:20px}
+  .appbar .mark{width:36px;height:36px}
   .avatar,.round{width:50px;height:50px}
   .headline{font-size:31px;margin-top:22px}
   .search{height:60px}
@@ -613,6 +642,7 @@ html.viewing,html.viewing body{overflow:hidden}
           <button class="btn primary wide" id="l-btn" type="submit"><span>Sign in</span><i class="ti ti-arrow-right"></i></button>
         </form>
         <p class="hint">No account yet, or forgot your password? <b>Ask your admin.</b></p>
+        <button class="btn ghost inst-btn inst-login hide" type="button"><i class="ti ti-device-mobile-down"></i><span>Install the MindForge app</span></button>
       </div>
     </div>
   </div>
@@ -621,6 +651,10 @@ html.viewing,html.viewing body{overflow:hidden}
 <!-- Student home -->
 <section class="view" id="v-home">
   <main class="app" id="h-main">
+    <div class="appbar">
+      <div class="brand"><svg class="mark"><use href="#mf-logo"/></svg><span class="word">Mind<b>Forge</b></span></div>
+      <button class="btn ghost inst-btn hide" type="button"><i class="ti ti-download"></i><span>Install app</span></button>
+    </div>
     <header class="me">
       <div class="avatar" id="h-av">MF</div>
       <div class="grow"><div class="me-name" id="h-full">Welcome</div><div class="me-sub"><i class="ti ti-school"></i><span id="h-batch">MindForge</span></div></div>
@@ -663,6 +697,7 @@ html.viewing,html.viewing body{overflow:hidden}
   <header class="top">
     <div class="brand"><svg class="mark"><use href="#mf-logo"/></svg><span class="word">Mind<b>Forge</b></span></div>
     <div class="top-actions">
+      <button class="btn ghost inst-btn hide" type="button"><i class="ti ti-download"></i><span>Install app</span></button>
       <button class="btn ghost" id="b-back"><i class="ti ti-arrow-left"></i><span>My modules</span></button>
       <button class="btn ghost" id="b-out2"><i class="ti ti-logout"></i><span>Sign out</span></button>
     </div>
@@ -1410,6 +1445,7 @@ function wmStart(){
 function wmStop(){ if (WM.obs) WM.obs.disconnect(); clearInterval(WM.timer); WM.obs = null; WM.timer = null; }
 
 function openViewer(url, title, id){
+  setTheme("#13231F");
   const when = new Date().toLocaleString("en-US", {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
   const name = (ME && ME.name) || "", email = (ME && ME.email) || store.get("rcp_email") || "";
   WM.tile = wmTile([name || email, email, "Opened " + when]);
@@ -1441,6 +1477,7 @@ function openViewer(url, title, id){
 }
 function closeViewer(){
   if (!VIEW) return;
+  setTheme("#E3F1EE");
   VIEW = null; wmStop();
   const fsOn = document.fullscreenElement || document.webkitFullscreenElement;
   if (fsOn){ try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(e){} }
@@ -1724,6 +1761,43 @@ function accessForm(){
       };
     });
 }
+
+/* ---------- Install MindForge as an app ---------- */
+let INSTALL = null;
+const UA = navigator.userAgent;
+const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const IS_MAC_SAFARI = !IS_IOS && /Macintosh/.test(UA) && /Safari\//.test(UA) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(UA);
+const IS_APP = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function refreshInstall(){
+  const can = !IS_APP() && (!!INSTALL || IS_IOS || IS_MAC_SAFARI);
+  document.querySelectorAll(".inst-btn").forEach(b => fadeShow(b, can));
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL = e; refreshInstall(); });
+window.addEventListener("appinstalled", () => { INSTALL = null; refreshInstall(); toast("MindForge is installed. Open it from your apps."); });
+function installSteps(){
+  const steps = IS_IOS
+    ? [["ti-square-arrow-up", "Tap the <b>Share</b> button in Safari (the square with an arrow)."], ["ti-square-plus", "Scroll down and choose <b>Add to Home Screen</b>."], ["ti-circle-check", "Tap <b>Add</b>. MindForge appears on your Home Screen with its own icon."]]
+    : [["ti-menu-2", "In the menu bar at the top, open <b>File</b>."], ["ti-app-window", "Choose <b>Add to Dock</b>."], ["ti-circle-check", "Click <b>Add</b>. MindForge opens from your Dock like any app."]];
+  return '<div class="inst-sheet"><div class="inst-app"><img src="apple-touch-icon.png" alt=""><div><b>MindForge</b><span>Opens in its own window, with its own icon.</span></div></div>' +
+    '<ol class="inst-steps">' + steps.map(st => '<li><span class="tile"><i class="ti ' + st[0] + '"></i></span><span>' + st[1] + '</span></li>').join("") + '</ol></div>';
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest(".inst-btn"); if (!b) return;
+  if (INSTALL){
+    const ev = INSTALL; INSTALL = null;
+    ev.prompt();
+    const r = await ev.userChoice.catch(() => null);
+    if (!r || r.outcome !== "accepted") INSTALL = ev;
+    refreshInstall();
+    return;
+  }
+  openModal("Install MindForge", installSteps());
+});
+if ("serviceWorker" in navigator) window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+refreshInstall();
+/* the window's title bar follows the screen: mint on MindForge, dark while a lesson is open */
+const THEME = document.querySelector('meta[name="theme-color"]');
+function setTheme(c){ if (THEME) THEME.setAttribute("content", c); }
 
 /* ---------- Start ---------- */
 const INTRO_MIN = 4300, T0 = performance.now();
