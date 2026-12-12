@@ -93,37 +93,31 @@ function setupPortal() {
     ['student@test.com', 'Sample Student', 'test1234', 'Student', 'Batch 1', 'Active', '', '']
   ]);
   seed_(S, [
-    ['PHARMCHEM', 'Pharmaceutical Chemistry', 1, 'Live'],
-    ['BIOCHEM', 'Pharmaceutical Biochemistry', 2, 'Live'],
-    ['PCOG', 'Pharmacognosy', 3, 'Live'],
-    ['MICROPARA', 'Microbiology and Parasitology', 4, 'Live'],
-    ['PCOL', 'Pharmacology and Biopharmaceutics', 5, 'Live'],
-    ['PHARMACEUTICS', 'Pharmaceutics', 6, 'Live'],
-    ['PHARCAL', 'Pharmaceutical Calculations', 7, 'Live'],
-    ['HOSPCLIN', 'Hospital and Clinical Pharmacy', 8, 'Live'],
-    ['QAQC', 'Quality Assurance and Quality Control', 9, 'Live'],
-    ['PUBHEALTH', 'Public Health', 10, 'Live']
+    ['MOD1', 'Module 1', 1, 'Live'], ['MOD2', 'Module 2', 2, 'Live'], ['MOD3', 'Module 3', 3, 'Live'],
+    ['MOD4', 'Module 4', 4, 'Live'], ['MOD5', 'Module 5', 5, 'Live'], ['MOD6', 'Module 6', 6, 'Live']
   ]);
   seed_(M, [
-    ['M001', 'PCOL', 'Pharmacology in 3D', 'https://rc-pcollecture.vercel.app', 'Live', 1],
-    ['M002', 'PCOL', 'Biopharmaceutics in 3D', 'https://rc-biopharlecture.vercel.app', 'Live', 2],
-    ['M003', 'PHARMCHEM', 'General Chemistry in 3D', '', 'Live', 1],
-    ['M004', 'PHARMCHEM', 'Inorganic Chemistry', '', 'Live', 2],
-    ['M005', 'PHARMCHEM', 'Pharmaceutical Organic Chemistry', '', 'Live', 3],
-    ['M006', 'PHARMCHEM', 'Organic Medicinal Chemistry in 3D', '', 'Live', 4],
-    ['M007', 'QAQC', 'Qualitative and Quantitative Chemistry in 3D', '', 'Live', 1],
-    ['M008', 'QAQC', 'Quality Assurance and Quality Control in 3D', '', 'Live', 2],
-    ['M009', 'BIOCHEM', 'Biochemistry in 3D', '', 'Live', 1],
-    ['M010', 'PCOG', 'Pharmacognosy in 3D', '', 'Live', 1],
-    ['M011', 'MICROPARA', 'Microbiology and Parasitology in 3D', '', 'Live', 1],
-    ['M012', 'PHARMACEUTICS', 'Properties of Matter and Molecular Forces', '', 'Live', 1],
-    ['M013', 'PHARMACEUTICS', 'Pharmaceutical Manufacturing', '', 'Live', 2],
-    ['M014', 'PHARMACEUTICS', 'Dosage Forms and Drug Delivery Systems', '', 'Live', 3],
-    ['M015', 'PHARCAL', 'Pharmaceutical Calculations', '', 'Live', 1],
-    ['M016', 'HOSPCLIN', 'Hospital Pharmacy', '', 'Live', 1],
-    ['M017', 'HOSPCLIN', 'Clinical Pharmacy', '', 'Live', 2],
-    ['M018', 'HOSPCLIN', 'Dispensing', '', 'Live', 3],
-    ['M019', 'PUBHEALTH', 'Public Health', '', 'Live', 1]
+    ['M001', 'MOD1', 'General Chemistry', '', 'Live', 1],
+    ['M002', 'MOD1', 'Inorganic Chemistry', '', 'Live', 2],
+    ['M003', 'MOD1', 'Organic Chemistry', '', 'Live', 3],
+    ['M004', 'MOD1', 'Organic Medicinal Chemistry', '', 'Live', 4],
+    ['M005', 'MOD2', 'Biochemistry', '', 'Live', 1],
+    ['M006', 'MOD2', 'Pharmacognosy', '', 'Live', 2],
+    ['M007', 'MOD3', 'Hospital Pharmacy', '', 'Live', 1],
+    ['M008', 'MOD3', 'Dispensing', '', 'Live', 2],
+    ['M009', 'MOD3', 'Clinical Pharmacy', '', 'Live', 3],
+    ['M010', 'MOD3', 'Pharmaceutical Calculations', '', 'Live', 4],
+    ['M011', 'MOD4', 'Biopharmaceutics', 'https://rc-biopharlecture.vercel.app', 'Live', 1],
+    ['M012', 'MOD4', 'Pharmacology', 'https://rc-pcollecture.vercel.app', 'Live', 2],
+    ['M013', 'MOD4', 'Toxicology', '', 'Live', 3],
+    ['M014', 'MOD5', 'Dosage Forms and Drug Delivery Systems (DDS)', '', 'Live', 1],
+    ['M015', 'MOD5', 'Physical Pharmacy', '', 'Live', 2],
+    ['M016', 'MOD5', 'Manufacturing Pharmacy', '', 'Live', 3],
+    ['M017', 'MOD5', 'Jurisprudence', '', 'Live', 4],
+    ['M018', 'MOD6', 'Quality Assurance and Quality Control', '', 'Live', 1],
+    ['M019', 'MOD6', 'Public Health', '', 'Live', 2],
+    ['M020', 'MOD6', 'Qualitative and Quantitative Analysis', '', 'Live', 3],
+    ['M021', 'MOD6', 'Microbiology and Parasitology', '', 'Live', 4]
   ]);
   seed_(A, [['Batch 1', 'ALL', '', '', 'Sample rule: Batch 1 sees everything']]);
   seed_(T, [['Site name', 'Review Center Portal'], ['Sign-in lasts (hours)', '12']]);
