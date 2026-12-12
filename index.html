@@ -2060,7 +2060,7 @@ function setTheme(c){ if (THEME) THEME.setAttribute("content", c); }
 
 /* ===== Mind Forge opening engine: shared by the portal and the timing tuner =====
    Every part's duration (milliseconds) lives in MF_TIMING. The tuner's "Copy settings" gives a new MF_TIMING line. */
-const MF_TIMING = {dark:400, appear:600, spread:1500, spreadStagger:400, seaHold:500, fly:1700, fill:800, darkLogoHold:500, daylight:1200, taglineDelay:650, preGlow:250, glow:1100, tingAt:78, holdAfter:450, scatter:1400, scatterStagger:300, cardDelay:900};
+const MF_TIMING = {dark:400, appear:600, spread:1500, spreadStagger:400, seaHold:500, fly:2000, fill:1000, darkLogoHold:1500, daylight:1200, taglineDelay:650, preGlow:1000, glow:1900, tingAt:80, holdAfter:1700, scatter:1400, scatterStagger:300, cardDelay:900};
 
 /* the moments (ms from the start) that follow from the durations */
 function mfSchedule(T){
@@ -2109,8 +2109,8 @@ function makeSfx(ac){
     },
     whoosh(t, dur, f0, f1, peak){ const s = noise(t, dur + .1), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = "bandpass"; bp.Q.value = 1.3; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(bp); bp.connect(g); send(g, .8, .5); },
     sparkles(t, dur, count, lo){ const k = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5, 3]; for (let i = 0; i < count; i++) tone(t + Math.pow(Math.random(), .85) * dur, lo * k[(Math.random() * k.length) | 0], "sine", .014 + Math.random() * .018, .004, .25 + Math.random() * .4, .45, .8); },
-    /* particles take off and stream into the logo */
-    morph(t, dur){ this.whoosh(t, dur, 160, 2200, .085); this.sparkles(t + .25, dur, 44, 1320); },
+    /* particles stream into the logo: sparkles and a soft rising chime (no rumble) */
+    morph(t, dur){ this.sparkles(t + .1, dur, 60, 1320); [1320, 1480, 1760, 1980, 2217, 2640].forEach((f, i) => tone(t + dur * (.12 + .14 * i), f, "sine", .035, .01, 1.1, .5, .8)); },
     /* the logo becomes solid: a soft swell sucked in, a deep thump and a warm chord */
     form(t){
       const s = noise(t - .7, .72), lp = ac.createBiquadFilter(), sg = ac.createGain(); lp.type = "lowpass"; lp.frequency.setValueAtTime(350, t - .7); lp.frequency.exponentialRampToValueAtTime(5200, t); sg.gain.setValueAtTime(.0001, t - .7); sg.gain.exponentialRampToValueAtTime(.12, t - .02); sg.gain.linearRampToValueAtTime(.0001, t + .03); s.connect(lp); lp.connect(sg); send(sg, .7, .4);
@@ -2211,7 +2211,7 @@ function MFIntro(o){
       wx[i] = (Math.random() * 2 - 1) * XR; wz[i] = NEAR + Math.random() * (FAR - NEAR); side[i] = i % 2 ? 1 : -1;
       seed[i] = Math.random() * 6.283; uFly[i] = Math.random(); curv[i] = (Math.random() - .5) * .6;
       uSc[i] = Math.random(); curv2[i] = (Math.random() - .5) * .35; uSp[i] = Math.random();
-      const rr = 14 * Math.sqrt(Math.random()), aa = Math.random() * 6.283; jx[i] = Math.cos(aa) * rr; jy[i] = Math.sin(aa) * rr;
+      const rr = 4 * Math.sqrt(Math.random()), aa = Math.random() * 6.283; jx[i] = Math.cos(aa) * rr; jy[i] = Math.sin(aa) * rr;
     }
     const cols = Math.ceil(W / GRID), list = [];
     for (let c = 0; c < cells; c++) list.push(c);
@@ -2342,8 +2342,8 @@ function MFIntro(o){
         ctx.globalAlpha = 1 - b; ctx.fillStyle = rim; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
       }
     }
-    const X = new Float32Array(N), Y = new Float32Array(N), Rr = new Float32Array(N), Aa = new Float32Array(N), C = new Uint8Array(N * 3);
-    const SPAN = FAR - NEAR, spd = .32 * tt, em = clamp01((t - E.scatter) / 260), ap = ease(clamp01((t - E.appear) / Math.max(1, T.appear)));
+    const X = new Float32Array(N), Y = new Float32Array(N), Rr = new Float32Array(N), Aa = new Float32Array(N), C = new Uint8Array(N * 3), G = new Float32Array(N).fill(1);
+    const SPAN = FAR - NEAR, spd = .32 * tt, em = clamp01((t - E.scatter) / 260);
     for (let i = 0; i < N; i++) {
       /* the two seas, drifting slowly toward the viewer */
       let z = wz[i] - spd; z = NEAR + ((z - NEAR) % SPAN + SPAN) % SPAN;
@@ -2352,11 +2352,13 @@ function MFIntro(o){
       const y = side[i] * (H0 + .42 * wv);
       let px = W / 2 + x * F / z, py = H / 2 + y * F / z, r = Math.min(7, RS / z), a = clamp01((FAR - z) / .5) * clamp01((z - NEAR) / .6) * (z < 1.7 ? .45 : 1) * (.62 + .38 * Math.sin(tt * 1.6 + s * 3));
       let cr = CORE[0], cg = CORE[1], cb = CORE[2];
-      /* 1. born as a point of light in the centre, then spreading out into the seas */
-      const sp = ease(clamp01((t - E.spread - uSp[i] * T.spreadStagger) / Math.max(1, T.spread)));
-      if (sp < 1) {
-        const ox = W / 2 + jx[i], oy = H / 2 + jy[i], dx = px - ox, dy = py - oy, bend = Math.sin(Math.PI * sp) * curv2[i] * 1.6;
-        px = ox + dx * sp - dy * bend; py = oy + dy * sp + dx * bend; r = 1.1 + (r - 1.1) * sp; a = (.8 + (a - .8) * sp) * ap;
+      /* 1. fine sparks fly out of the centre (a few first, then the main burst) and settle into the seas */
+      const us = uSp[i], dep = us < .08 ? E.appear + us / .08 * T.appear : E.spread + (us - .08) / .92 * T.spreadStagger;
+      const lin = clamp01((t - dep) / Math.max(1, T.spread));
+      if (lin < 1) {
+        const sp = 1 - Math.pow(1 - lin, 3), ox = W / 2 + jx[i], oy = H / 2 + jy[i], dx = px - ox, dy = py - oy, bend = Math.sin(Math.PI * sp) * curv2[i] * 1.6;
+        px = ox + dx * sp - dy * bend; py = oy + dy * sp + dx * bend; r = .7 + (r - .7) * sp;
+        a = t < dep ? 0 : (.9 + (a - .9) * sp) * clamp01(lin * 14); G[i] = clamp01(sp * 3);
       }
       /* 2. fly into the logo and name; each one disappears into the solid logo as it lands */
       const ld = i < NL ? ldist[i] * T.fill + uFly[i] * 70 : uFly[i] * T.fill;
@@ -2381,7 +2383,7 @@ function MFIntro(o){
     const glow = 1 - e;
     if (glow > .01) {
       ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < N; i++) { const a = Aa[i] * glow * .6; if (a < .01) continue; const sz = Rr[i] * 6; ctx.globalAlpha = a; ctx.drawImage(sprite, X[i] - sz / 2, Y[i] - sz / 2, sz, sz); }
+      for (let i = 0; i < N; i++) { const a = Aa[i] * glow * .6 * G[i]; if (a < .01) continue; const sz = Rr[i] * 6; ctx.globalAlpha = a; ctx.drawImage(sprite, X[i] - sz / 2, Y[i] - sz / 2, sz, sz); }
       ctx.globalCompositeOperation = "source-over";
     }
     let last = "";
