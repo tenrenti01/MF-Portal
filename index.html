@@ -109,6 +109,7 @@ html.on-login:not(.intro-on) .replay:hover{box-shadow:var(--sh-3);transform:tran
 }
 .bg .dots{position:absolute;inset:0;background-image:radial-gradient(circle at 17px 17px,rgba(40,170,150,.18) 0 1.2px,transparent 1.75px);background-size:34px 34px;opacity:0;transition:opacity .7s var(--ease)}
 #dotfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#v-login .login-card.blast{transform:scale(.55);opacity:0;filter:blur(10px);transition:transform .34s cubic-bezier(.55,0,.8,.2),opacity .3s cubic-bezier(.55,0,.8,.2),filter .3s ease-in}
 html.dots-live .bg .dots{opacity:0!important;transition:none}
 html.dots-snap .bg .dots{transition:none}
 .nointro .bg .dots,.dots-on .bg .dots{opacity:1}
@@ -209,7 +210,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #F5FAF9 inset;-webkit-text-
 .kicker{font-size:13px;font-weight:700;color:var(--teal-d);letter-spacing:.02em}
 
 /* home */
-.app{max-width:1120px;margin:0 auto;padding:24px 20px 140px}
+.app{max-width:1120px;margin:0 auto;padding:24px 20px 60px}
 .me{display:flex;align-items:center;gap:14px}
 .avatar{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--grad);color:#FFFFFF;font-weight:800;font-size:19px;letter-spacing:.02em;box-shadow:0 0 0 3px #FFFFFF,0 10px 22px rgba(14,147,132,.30)}
 .me-name{font-weight:700;font-size:17.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -454,7 +455,47 @@ html.booking,html.booking body{overflow:hidden}
 .appbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:0 0 26px}
 .appbar .brand{justify-self:center}
 .ab-l{justify-self:start;min-width:0}
-.ab-r{justify-self:end;position:relative;min-width:0}
+.ab-r{justify-self:end;position:relative;min-width:0;display:flex;align-items:center;gap:12px}
+/* menu buttons in the top bar, left of the profile */
+.topnav{display:flex;gap:6px;padding:6px;border-radius:999px;background:#FFFFFF;box-shadow:var(--sh-2);flex:none}
+.topnav button{width:44px;height:44px;border-radius:50%;border:0;background:#EEF6F4;color:var(--ink2);font-size:21px;display:grid;place-items:center;cursor:pointer;transition:background .35s var(--ease),color .35s,box-shadow .35s,transform .25s var(--ease)}
+.topnav button:hover{background:#E1F1ED;color:var(--ink)}
+.topnav button:active{transform:scale(.92)}
+.topnav button.on{background:var(--grad);color:#FFFFFF;box-shadow:0 8px 18px rgba(14,147,132,.34)}
+.topnav button[hidden]{display:none}
+.topnav button:focus-visible{outline:3px solid #34D2AE;outline-offset:2px}
+/* the top bar stays at the top while scrolling, on a white rounded bar */
+.appbar{position:sticky;top:10px;z-index:20;margin:-8px -8px 18px;padding:8px;border-radius:999px;transition:background-color .35s var(--ease),box-shadow .35s var(--ease)}
+.appbar.stuck{background:#FFFFFF;box-shadow:0 14px 34px rgba(16,70,62,.14),0 1px 3px rgba(16,70,62,.06)}
+.prof{min-width:0}
+.prof-txt{overflow:hidden}
+.prof .me-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1100px){.appbar .prof .prof-txt{display:none}.appbar .prof{padding:5px;gap:0}}
+@media (max-width:860px){
+  .appbar{grid-template-columns:auto minmax(0,1fr) auto}
+  .appbar .brand{justify-self:start}
+  .appbar .inst-btn span{display:none}
+  .appbar .inst-btn{width:46px;padding:0}
+}
+@media (max-width:560px){
+  .appbar .bdiv,.appbar .wordblock{display:none}
+  .ab-r{gap:8px}
+  .topnav{gap:4px;padding:4px}
+  .topnav button{width:40px;height:40px;font-size:19px}
+}
+@media (max-width:380px){
+  .topnav button{width:36px;height:36px;font-size:18px}
+  .appbar .inst-btn{width:40px;height:40px}
+  .appbar .mark{width:36px;height:32px}
+}
+/* All modules: collapse / expand */
+.mods-bar{display:flex;margin:-2px 2px 14px}
+.mods-tog{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 16px 0 5px;border:0;border-radius:999px;background:#FFFFFF;box-shadow:var(--sh-2);font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
+.mods-tog:hover{box-shadow:var(--sh-3);transform:translateY(-1px)}
+.mods-tog:focus-visible{outline:3px solid #34D2AE;outline-offset:2px}
+.mods-tog i{width:32px;height:32px;border-radius:50%;background:var(--grad);color:#FFFFFF;display:grid;place-items:center;font-size:17px;transition:transform .5s var(--ease)}
+.mods-tog.shut i{transform:rotate(180deg)}
+.mods.shut{display:none}
 /* profile: name + role, then the photo; opens a small menu */
 .prof{display:flex;align-items:center;gap:12px;max-width:100%;padding:5px 5px 5px 16px;border:0;border-radius:999px;background:#FFFFFF;box-shadow:var(--sh-2);cursor:pointer;text-align:right;transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
 .prof:hover{box-shadow:var(--sh-3);transform:translateY(-1px)}
@@ -504,11 +545,6 @@ html.booking,html.booking body{overflow:hidden}
 .empty h3{margin:6px 0 0}
 .empty p{margin:0;color:var(--muted);max-width:420px}
 .foot{margin-top:40px;text-align:center;font-size:12.5px;color:var(--faint)}
-.dock{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));z-index:8;transform:translateX(-50%);display:flex;gap:10px;padding:10px;border-radius:999px;background:#FFFFFF;box-shadow:0 20px 46px rgba(16,70,62,.20),0 2px 6px rgba(16,70,62,.06)}
-.dock button{width:60px;height:60px;border-radius:50%;border:0;background:#EEF6F4;color:var(--ink2);font-size:24px;display:grid;place-items:center;cursor:pointer;transition:background .35s var(--ease),color .35s,box-shadow .35s,transform .25s var(--ease)}
-.dock button:hover{background:#E1F1ED;color:var(--ink)}
-.dock button:active{transform:scale(.92)}
-.dock button.on{background:var(--grad);color:#FFFFFF;box-shadow:0 10px 22px rgba(14,147,132,.36)}
 
 /* admin */
 h1.page{margin:2px 0 0;font-size:34px;font-style:italic;letter-spacing:-.02em;font-weight:800}
@@ -546,7 +582,7 @@ td.right{text-align:right;white-space:nowrap}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .sheet-head h2{margin:0;font-size:21px;letter-spacing:-.02em}
 .sheet-head .icon-btn{border-radius:50%}
-.toast{position:fixed;left:50%;bottom:104px;z-index:30;transform:translate(-50%,20px);opacity:0;display:flex;align-items:center;gap:10px;padding:13px 18px;border-radius:999px;background:var(--night);color:#FFFFFF;font-size:14px;font-weight:500;box-shadow:var(--sh-3);transition:all .4s var(--ease);pointer-events:none;max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));z-index:30;transform:translate(-50%,20px);opacity:0;display:flex;align-items:center;gap:10px;padding:13px 18px;border-radius:999px;background:var(--night);color:#FFFFFF;font-size:14px;font-weight:500;box-shadow:var(--sh-3);transition:all .4s var(--ease);pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.in{opacity:1;transform:translate(-50%,0)}
 .toast i{font-size:18px;color:#7FE0D3}
 .toast.bad i{color:#FDA29B}
@@ -585,7 +621,7 @@ html.viewing,html.viewing body{overflow:hidden}
   .login-wrap{padding:14px}
   .top-actions .btn span{display:none}
   .top-actions .btn{padding:0 13px}
-  .app{padding:18px 18px 130px}
+  .app{padding:18px 18px 50px}
   .appbar .inst-btn span{display:none}
   .appbar .inst-btn{width:46px;padding:0}
   .appbar{gap:8px}
@@ -632,9 +668,7 @@ html.viewing,html.viewing body{overflow:hidden}
   .pg-text{font-size:13.5px;margin-top:10px}
   .pg-actions{margin-top:16px}
   .bk-tab{height:46px;max-width:170px;font-size:12.5px}
-  .dock{gap:8px;padding:8px}
-  .dock button{width:54px;height:54px;font-size:22px}
-  .toast{bottom:96px}
+  .toast{bottom:max(24px,env(safe-area-inset-bottom))}
   .vw-btn .lbl,.vw-who span{display:none}
   .vw-btn{padding:0 10px}
   .vw-who{padding:0 10px}
@@ -865,6 +899,12 @@ html.replay-dock .replay#replay{display:inline-flex}
       <div class="ab-l"><button class="btn ghost inst-btn hide" type="button"><i class="ti ti-download"></i><span>Install app</span></button></div>
       <div class="brand"><svg class="mark" viewBox="0 0 200 176"><use href="#mf-logo"/></svg><span class="bdiv"></span><span class="wordblock"><span class="word">M<span class="wi">ı</span>nd Forge</span><span class="wsub">Review Center</span></span></div>
       <div class="ab-r">
+        <nav class="topnav" aria-label="Menu">
+          <button id="d-home" class="on" type="button" title="Home" aria-label="Home"><i class="ti ti-home"></i></button>
+          <button id="d-mods" type="button" title="All modules" aria-label="All modules"><i class="ti ti-books"></i></button>
+          <button id="b-pw" type="button" title="Change password" aria-label="Change password"><i class="ti ti-key"></i></button>
+          <button id="b-admin" type="button" title="Admin" aria-label="Admin" hidden><i class="ti ti-settings"></i></button>
+        </nav>
         <button class="prof" id="h-avb" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="h-menu">
           <span class="prof-txt"><span class="me-name" id="h-full">Welcome</span><span class="me-sub"><i class="ti ti-school"></i><span id="h-batch">Mind Forge</span></span></span>
           <span class="av-btn"><span class="avatar" id="h-av">MF</span><span class="av-edit"><i class="ti ti-chevron-down"></i></span></span>
@@ -897,16 +937,11 @@ html.replay-dock .replay#replay{display:inline-flex}
     <div class="sec" id="h-feat-head"><h2>Ready to open</h2><span class="cap" id="h-feat-n"></span></div>
     <div class="feature" id="h-feature"></div>
     <div class="sec" id="h-all"><h2>All modules</h2><span class="cap" id="h-all-n"></span></div>
+    <div class="mods-bar"><button class="mods-tog" id="h-tog" type="button" aria-expanded="true" aria-controls="h-subjects"><i class="ti ti-chevron-up"></i><span>Collapse modules</span></button></div>
     <div id="h-subjects" class="mods"></div>
     <div class="card hide" id="h-none"><div class="empty"><div class="tile soft"><i class="ti ti-search"></i></div><h3>No decks found</h3><p>Try another word, or tap All.</p></div></div>
     <div class="foot">© 2026 Mind Forge Review Center</div>
   </main>
-  <nav class="dock" aria-label="Menu">
-    <button id="d-home" class="on" title="Home" aria-label="Home"><i class="ti ti-home"></i></button>
-    <button id="d-mods" title="All modules" aria-label="All modules"><i class="ti ti-books"></i></button>
-    <button id="b-pw" title="Change password" aria-label="Change password"><i class="ti ti-key"></i></button>
-    <button id="b-admin" title="Admin" aria-label="Admin" hidden><i class="ti ti-settings"></i></button>
-  </nav>
 </section>
 
 <!-- Profile photo (required on first sign-in) -->
@@ -1035,7 +1070,7 @@ function go(id){
   if (!R.classList.contains("intro-on")) setTheme("#FFFFFF");
   if (current === next) return;
   const prev = current; current = next;
-  const show = () => { next.classList.add("show"); if (id === "login") fitLogin(); requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
+  const show = () => { next.classList.add("show"); if (id === "login") { const c = next.querySelector(".login-card"); if (c) c.classList.remove("blast"); fitLogin(); } requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
   if (prev){ prev.classList.remove("in"); setTimeout(() => { prev.classList.remove("show"); show(); }, 300); } else show();
 }
 function busy(btn, on){ if(!btn) return; btn.classList.toggle("busy", on); btn.disabled = on; }
@@ -1155,7 +1190,7 @@ function modParts(s){ const num = (String(s.name).match(/(\d+)/) || [])[1]; cons
 function modLabel(s){ const p = modParts(s); return p.num ? "Module " + p.num : s.name; }
 function modNum(s){ const p = modParts(s); return p.num ? String(p.num).padStart(2, "0") : esc(s.name); }
 function initials(s){ const p = String(s || "").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean); if (!p.length) return "MF"; return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
-function dockOn(id){ document.querySelectorAll(".dock button").forEach(x => x.classList.toggle("on", x.id === id)); }
+function dockOn(id){ document.querySelectorAll(".topnav button").forEach(x => x.classList.toggle("on", x.id === id)); }
 function ringHtml(r, n, white){
   const C = 2 * Math.PI * 21, off = (C * (1 - (n ? r / n : 0))).toFixed(2);
   return '<span class="ring' + (white ? ' w' : '') + '" title="' + r + ' of ' + n + ' ready"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" class="rt"/><circle cx="27" cy="27" r="21" class="rf" data-off="' + off + '" style="stroke-dasharray:' + C.toFixed(2) + ';stroke-dashoffset:' + C.toFixed(2) + '"/></svg><span>' + r + '/' + n + '</span></span>';
@@ -1189,6 +1224,7 @@ async function loadHome(){
   $("#h-name").textContent = first ? "Hi " + first + ", ready to" : "Ready to";
   $("#b-admin").hidden = role.toLowerCase() !== "admin";
   closeBook(true);
+  if (DOTS.blast(!!ME.photo)) await new Promise(r => setTimeout(r, 520));
   if (!ME.photo){ LAST_HOME = j; openPhoto(true); return; }
   dockOn("d-home");
   go("home");
@@ -1341,9 +1377,10 @@ $("#h-chips").addEventListener("click", e => {
   HOME.chip = b.dataset.c;
   document.querySelectorAll("#h-chips .chip").forEach(x => x.classList.toggle("on", x === b));
   const row = $("#h-chips"); row.scrollTo({left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: "smooth"});
+  if (HOME.chip !== "all") setMods(true);
   applyFilter();
 });
-$("#h-q").addEventListener("input", e => { HOME.q = e.target.value; applyFilter(); });
+$("#h-q").addEventListener("input", e => { HOME.q = e.target.value; if (HOME.q.trim()) setMods(true); applyFilter(); });
 $("#h-filter").onclick = () => {
   HOME.readyOnly = !HOME.readyOnly;
   const b = $("#h-filter"); b.classList.toggle("on", HOME.readyOnly);
@@ -1352,7 +1389,35 @@ $("#h-filter").onclick = () => {
   toast(HOME.readyOnly ? "Showing ready decks only" : "Showing all decks");
 };
 $("#d-home").onclick = () => { dockOn("d-home"); window.scrollTo({top: 0, behavior: "smooth"}); };
-$("#d-mods").onclick = () => { dockOn("d-mods"); const y = $("#h-all").getBoundingClientRect().top + window.scrollY - 16; window.scrollTo({top: y, behavior: "smooth"}); };
+$("#d-mods").onclick = () => { dockOn("d-mods"); setMods(true); const bar = $("#v-home .appbar"), y = $("#h-all").getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight + 24 : 16); window.scrollTo({top: y, behavior: "smooth"}); };
+
+/* top bar: a white bar appears behind it once the page scrolls; Home lights up again back at the top */
+addEventListener("scroll", () => {
+  const bar = $("#v-home .appbar"); if (!bar) return;
+  const y = window.scrollY; bar.classList.toggle("stuck", y > 12);
+  if (y < 40 && $("#d-mods").classList.contains("on")) dockOn("d-home");
+}, {passive: true});
+
+/* All modules: collapse / expand (smooth, remembered on this device) */
+function setMods(open, instant){
+  const T = $("#h-tog"), B = $("#h-subjects"); if (!T || !B) return;
+  const isOpen = T.getAttribute("aria-expanded") === "true";
+  T.setAttribute("aria-expanded", open ? "true" : "false"); T.classList.toggle("shut", !open);
+  T.querySelector("span").textContent = open ? "Collapse modules" : "Expand modules";
+  T.title = open ? "Hide the module folders" : "Show the module folders";
+  store.set("mf_mods", open ? "open" : "shut");
+  if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches){ if (B._ca){ B._ca.cancel(); B._ca = null; } B.style.overflow = ""; B.classList.toggle("shut", !open); return; }
+  if (open === isOpen && !B._ca) return;
+  const h0 = B.classList.contains("shut") ? 0 : B.getBoundingClientRect().height, o0 = B._ca ? parseFloat(getComputedStyle(B).opacity) : (open ? 0 : 1);
+  if (B._ca){ B._ca.cancel(); B._ca = null; }
+  B.classList.remove("shut"); B.style.overflow = "hidden";
+  const h1 = open ? B.scrollHeight : 0;
+  const a = B.animate([{height: h0 + "px", opacity: o0}, {height: h1 + "px", opacity: open ? 1 : 0}], {duration: open ? 620 : 480, easing: EASE});
+  B._ca = a;
+  a.onfinish = () => { if (B._ca !== a) return; B._ca = null; B.style.overflow = ""; B.classList.toggle("shut", !open); };
+}
+$("#h-tog").onclick = () => setMods($("#h-tog").getAttribute("aria-expanded") !== "true");
+if (store.get("mf_mods") === "shut") setMods(false, true);
 
 /* folders follow the mouse a little, like a real object on a desk */
 $("#h-subjects").addEventListener("pointermove", e => {
@@ -2312,7 +2377,15 @@ function makeSfx(ac, levels){
       const s = noise(t, .04), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = 6000; env(g, t, .001, .07, .03); s.connect(hp); hp.connect(g); send(g, .6, .2);
     },
     /* the logo dissolves and the dots scatter */
-    scatter(t){ cur = "scatter"; this.air(t, 1.3, 3000, 7000, .05); this.sparkles(t, 1.2, 28, 1760); }
+    scatter(t){ cur = "scatter"; this.air(t, 1.3, 3000, 7000, .05); this.sparkles(t, 1.2, 28, 1760); },
+    /* signing in: a quick breath in, then a bright airy burst with sparkles (no rumble) */
+    blast(t){ cur = "blast";
+      this.air(Math.max(ac.currentTime, t - .32), .34, 2200, 8000, .035);
+      const s = noise(t, .95), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = "bandpass"; bp.Q.value = .8; bp.frequency.setValueAtTime(5200, t); bp.frequency.exponentialRampToValueAtTime(1500, t + .75); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.15, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .85); s.connect(bp); bp.connect(g); send(g, .8, .5);
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(130, t + .2); env(og, t, .006, .12, .26); o.connect(og); send(og, .9, .2); o.start(t); o.stop(t + .36);
+      [880, 1318.51, 1760, 2217.46].forEach((f, i) => tone(t + .03 + .045 * i, f, "sine", .032, .005, 1.1, .5, .8));
+      this.sparkles(t + .05, 1.0, 30, 1760);
+    }
   };
 }
 
@@ -2718,9 +2791,13 @@ const INTRO = (() => {
 /* ---------- Background dots while signing in: they glide off the grid, revolve around the card, then glide back ---------- */
 const DOTS = (() => {
   const GRID = 34, IN = 1300, OUT = 1100, STAG = .5, SPACING = 11, RINGS = 6, M0 = 18, MSTEP = 15;
-  let cv = null, ctx = null, raf = 0, W = 0, H = 0, DPR = 1, N = 0, live = false;
-  let gx, gy, dl, rg, s0, rings = [], g = 0, target = 0, last = 0, t0 = 0;
+  /* the blast after signing in: a short inhale, then a flash, a shockwave and the dots flying out and settling into the background */
+  const INHALE = 320, WAVE = 1500;
+  let cv = null, ctx = null, raf = 0, W = 0, H = 0, DPR = 1, N = 0, live = false, cardEl = null;
+  let gx, gy, dl, rg, s0, gd, rings = [], box = null, g = 0, target = 0, last = 0, t0 = 0;
+  let BL = null, bac = null, bfx = null;
   const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
   /* a point on a rounded rectangle around the card, by distance s along its edge */
   function rr(R, s){
     const { x0, y0, x1, y1, r } = R, lw = x1 - x0 - 2 * r, lh = y1 - y0 - 2 * r, q = Math.PI * r / 2;
@@ -2734,10 +2811,15 @@ const DOTS = (() => {
     if (s < lh) return [x0, y1 - r - s]; s -= lh;
     const a = Math.PI + s / r; return [x0 + r + Math.cos(a) * r, y0 + r + Math.sin(a) * r];
   }
+  function rrPath(m){
+    const x = box.x0 - m, y = box.y0 - m, w = box.x1 - box.x0 + 2 * m, h = box.y1 - box.y0 + 2 * m, r = Math.min(box.r + m, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
   function setup(el){
     W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     const b = el.getBoundingClientRect(), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 28, cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    box = { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom, r: rad, cx, cy };
     rings = [];
     for (let i = 0; i < RINGS; i++) {
       const m = M0 + i * MSTEP, R = { x0: b.left - m, y0: b.top - m, x1: b.right + m, y1: b.bottom + m, r: rad + m };
@@ -2751,7 +2833,7 @@ const DOTS = (() => {
       pts.push({ x, y, d: Math.hypot(dx, dy), a: Math.atan2(y - cy, x - cx) });
     }
     pts.sort((p, q) => p.d - q.d);
-    N = pts.length; gx = new Float32Array(N); gy = new Float32Array(N); dl = new Float32Array(N); rg = new Int16Array(N).fill(-1); s0 = new Float32Array(N);
+    N = pts.length; gx = new Float32Array(N); gy = new Float32Array(N); dl = new Float32Array(N); gd = new Float32Array(N); rg = new Int16Array(N).fill(-1); s0 = new Float32Array(N);
     const maxD = pts.length ? pts[pts.length - 1].d + 1 : 1;
     let k = 0;
     rings.forEach((R, ri) => {
@@ -2762,42 +2844,140 @@ const DOTS = (() => {
       grp.forEach((o, j) => { rg[o.idx] = ri; s0[o.idx] = slots[j].s; });
       k += grp.length;
     });
-    pts.forEach((p, i) => { gx[i] = p.x; gy[i] = p.y; dl[i] = STAG * (p.d / maxD); });
+    pts.forEach((p, i) => { gx[i] = p.x; gy[i] = p.y; gd[i] = p.d; dl[i] = STAG * (p.d / maxD); });
+  }
+  /* where dot i is while circling the card */
+  function orbitAt(i, t, o){
+    let x = gx[i], y = gy[i], e = 0;
+    if (rg[i] >= 0) {
+      e = ease(clamp(g * (1 + STAG) - dl[i]));
+      if (e > 0) { const R = rings[rg[i]], [ox, oy] = rr(R, s0[i] + R.v * t); x += (ox - x) * e; y += (oy - y) * e; }
+    }
+    o[0] = x; o[1] = y; o[2] = e;
+  }
+  const O = [0, 0, 0];
+  function drawOrbit(now){
+    /* k: the inhale before the blast, the dots rush into a glowing core at the middle of the card */
+    const t = (now - t0) / 1000, k = BL ? clamp(1 - (BL.at - now) / INHALE) : 0, kk = k * k * k;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (k > 0) {
+      const rad = 16 + 60 * k, gr = ctx.createRadialGradient(box.cx, box.cy, 0, box.cx, box.cy, rad);
+      gr.addColorStop(0, "rgba(120,232,206," + (.55 * k) + ")"); gr.addColorStop(1, "rgba(120,232,206,0)");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(box.cx, box.cy, rad, 0, 6.2832); ctx.fill();
+    }
+    ctx.fillStyle = "#28AA96";
+    for (let i = 0; i < N; i++) {
+      orbitAt(i, t, O); let x = O[0], y = O[1]; const e = O[2];
+      if (kk > 0 && e > .05) { x += (box.cx + BL.jx[i] - x) * kk; y += (box.cy + BL.jy[i] - y) * kk; }
+      const r = 1.45 + .75 * e + .3 * k * e, a = .18 + (.42 + .12 * Math.sin(t * 3 + i)) * e + .35 * k * e;
+      ctx.globalAlpha = Math.min(1, a); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* the blast: from the core, every dot flies out to its own spot in the background grid */
+  function launch(now){
+    const px = new Float32Array(N), py = new Float32Array(N), sx = new Float32Array(N), sy = new Float32Array(N), dur = new Float32Array(N);
+    const vx = new Float32Array(N), vy = new Float32Array(N), hit = new Float32Array(N), amp = new Float32Array(N), fly = new Uint8Array(N), kd = new Uint8Array(N);
+    const t = (now - t0) / 1000, far = Math.hypot(Math.max(box.cx, W - box.cx), Math.max(box.cy, H - box.cy));
+    for (let i = 0; i < N; i++) {
+      orbitAt(i, t, O);
+      if (O[2] > .05) {
+        fly[i] = 1; px[i] = sx[i] = box.cx + BL.jx[i]; py[i] = sy[i] = box.cy + BL.jy[i];
+        dur[i] = .95 + .6 * Math.hypot(gx[i] - box.cx, gy[i] - box.cy) / far + Math.random() * .2;
+      } else { px[i] = gx[i]; py[i] = gy[i]; hit[i] = gd[i] / WAVE; amp[i] = 380 * Math.exp(-gd[i] / 420) + 50; }
+    }
+    BL.go = true; BL.t = now; BL.last = 0;
+    Object.assign(BL, { px, py, sx, sy, dur, vx, vy, hit, amp, fly, kd });
+    BL.far = far + 60;
+  }
+  function stepBlast(now, dt){
+    const B = BL, te = (now - B.t) / 1000, { px, py, sx, sy, dur, vx, vy, hit, amp, fly, kd } = B;
+    const h = Math.max(1, Math.min(dt, 50)) / 1000;
+    /* dots that were not circling: the shockwave gives them a push and they spring back */
+    for (let i = 0; i < N; i++) if (!fly[i] && !kd[i] && te >= hit[i]) {
+      const dx = gx[i] - box.cx, dy = gy[i] - box.cy, L = Math.hypot(dx, dy) || 1;
+      vx[i] += dx / L * amp[i]; vy[i] += dy / L * amp[i]; kd[i] = 1;
+    }
+    let moving = false;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    /* flash */
+    if (te < .7) {
+      const a = .38 * Math.pow(1 - te / .7, 2), rad = Math.max(box.x1 - box.x0, box.y1 - box.y0) * .6 + WAVE * te * .55;
+      const gr = ctx.createRadialGradient(box.cx, box.cy, 0, box.cx, box.cy, rad);
+      gr.addColorStop(0, "rgba(110,226,200," + a + ")"); gr.addColorStop(.55, "rgba(110,226,200," + (a * .45) + ")"); gr.addColorStop(1, "rgba(110,226,200,0)");
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    }
+    /* shockwave: two rings shaped like the card, growing to the screen edges */
+    [[0, 1], [.11, .55]].forEach(([lag, k]) => {
+      const m = WAVE * (te - lag) * (lag ? .8 : 1); if (m <= 0 || m > B.far) return;
+      const f = 1 - m / B.far;
+      rrPath(m); ctx.strokeStyle = "rgba(19,165,140," + (.18 * f * k) + ")"; ctx.lineWidth = 18 * f + 2; ctx.stroke();
+      ctx.strokeStyle = "rgba(19,165,140," + (.7 * f * f * k) + ")"; ctx.lineWidth = 3 * f + .7; ctx.stroke();
+    });
+    const wave = WAVE * te; ctx.lineCap = "round";
+    for (let i = 0; i < N; i++) {
+      let x, y, r = 1.45, a = .18;
+      if (fly[i]) {
+        const u = clamp(te / dur[i]), v = u - 1, e = 1 + 2.4 * v * v * v + 1.4 * v * v;
+        x = sx[i] + (gx[i] - sx[i]) * e; y = sy[i] + (gy[i] - sy[i]) * e;
+        if (u < 1) moving = true;
+        const q = Math.pow(1 - u, 1.4); a += .55 * q; r += 1.1 * q;
+        const ddx = x - px[i], ddy = y - py[i], sp = Math.hypot(ddx, ddy) / h;
+        ctx.globalAlpha = Math.min(1, a);
+        if (sp > 320 && B.last) {
+          const k = Math.min(1, 26 / (sp * h));
+          ctx.strokeStyle = "#28AA96"; ctx.lineWidth = r * 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ddx * k, y - ddy * k); ctx.stroke();
+        } else { ctx.fillStyle = "#28AA96"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+        px[i] = x; py[i] = y;
+      } else {
+        if (kd[i]) {
+          vx[i] += (-100 * (px[i] - gx[i]) - 8 * vx[i]) * h; vy[i] += (-100 * (py[i] - gy[i]) - 8 * vy[i]) * h;
+          px[i] += vx[i] * h; py[i] += vy[i] * h;
+          if (Math.abs(px[i] - gx[i]) + Math.abs(py[i] - gy[i]) > .3 || Math.abs(vx[i]) + Math.abs(vy[i]) > 4) moving = true;
+        }
+        const d = (gd[i] - wave) / 42, w = Math.exp(-d * d); a += .55 * w; r += 1.1 * w;
+        ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = "#28AA96"; ctx.beginPath(); ctx.arc(px[i], py[i], r, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1; B.last = now;
+    return te > 3.4 || (!moving && wave > B.far);
   }
   function frame(now){
     const dt = Math.min(64, now - last); last = now;
-    g = target > g ? Math.min(1, g + dt / IN) : Math.max(0, g - dt / OUT);
-    const t = (now - t0) / 1000;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#28AA96";
-    for (let i = 0; i < N; i++) {
-      let x = gx[i], y = gy[i], r = 1.45, a = .18;
-      if (rg[i] >= 0) {
-        const p = Math.max(0, Math.min(1, g * (1 + STAG) - dl[i])), e = ease(p);
-        if (e > 0) {
-          const R = rings[rg[i]], [ox, oy] = rr(R, s0[i] + R.v * t);
-          x += (ox - x) * e; y += (oy - y) * e; r += .75 * e; a += (.42 + .12 * Math.sin(t * 3 + i)) * e;
-        }
-      }
-      ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    if (target === 0 && g === 0) { finish(); return; }
+    if (BL) {
+      if (!BL.go && now >= BL.at) launch(now);
+      if (BL.go) { if (stepBlast(now, dt)) { finish(); return; } raf = requestAnimationFrame(frame); return; }
+    } else g = target > g ? Math.min(1, g + dt / IN) : Math.max(0, g - dt / OUT);
+    drawOrbit(now);
+    if (!BL && target === 0 && g === 0) { finish(); return; }
     raf = requestAnimationFrame(frame);
   }
   /* hand the dots back to the plain background (same spots, so it is seamless) */
   function finish(){
-    live = false; raf = 0; const R = document.documentElement;
+    live = false; raf = 0; BL = null; const R = document.documentElement;
     R.classList.add("dots-snap"); R.classList.remove("dots-live"); void cv.offsetWidth;
-    ctx.clearRect(0, 0, cv.width, cv.height); requestAnimationFrame(() => R.classList.remove("dots-snap"));
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); requestAnimationFrame(() => R.classList.remove("dots-snap"));
   }
   return {
     start(el){
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || !el) return;
       if (!cv){ cv = document.createElement("canvas"); cv.id = "dotfx"; cv.setAttribute("aria-hidden", "true"); const bg = document.querySelector(".bg"); bg.parentNode.insertBefore(cv, bg.nextSibling); ctx = cv.getContext("2d"); }
-      target = 1;
-      if (!live) { live = true; g = 0; setup(el); t0 = last = performance.now(); frame(last); document.documentElement.classList.add("dots-live"); }
+      /* sound for the blast is woken up now, while the tap is fresh */
+      if (store.get("mf_sound") !== "off") { try { const C = window.AudioContext || window.webkitAudioContext; if (!bac && C) { bac = new C(); bfx = makeSfx(bac, MF_SOUND); } if (bac) bac.resume().catch(() => {}); } catch(e){ bac = null; } }
+      cardEl = el; target = 1;
+      if (!live) { live = true; BL = null; g = 0; setup(el); t0 = last = performance.now(); frame(last); document.documentElement.classList.add("dots-live"); }
     },
-    stop(){ target = 0; }
+    stop(){ target = 0; },
+    /* signed in: blast the dots out into the background. card = burst the sign-in card away too */
+    blast(card){
+      if (!live || BL) return false;
+      const jx = new Float32Array(N), jy = new Float32Array(N);
+      for (let i = 0; i < N; i++) { const a = Math.random() * 6.2832, r = 26 * Math.sqrt(Math.random()); jx[i] = Math.cos(a) * r; jy[i] = Math.sin(a) * r; }
+      BL = { at: performance.now() + INHALE, go: false, jx, jy };
+      if (card && cardEl) cardEl.classList.add("blast");
+      if (bfx && bac && bac.state === "running" && store.get("mf_sound") !== "off") { try { bfx.blast(bac.currentTime + INHALE / 1000); } catch(e){} }
+      return true;
+    }
   };
 })();
 function afterIntro(){ INTRO.ready(); }
