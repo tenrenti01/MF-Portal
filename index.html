@@ -317,6 +317,65 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #F5FAF9 inset;-webkit-text-
 .fsheet.soon{background:linear-gradient(180deg,#F5F9F8,#E7F0EE)}
 .fsheet.soon .stab{background:#F1F6F5;color:#8FA8A3}
 .fsheet.dim{filter:saturate(.2);opacity:.45}
+/* crafted lesson icons (three tones + a small animation tied to the content) */
+.ico{display:block;overflow:visible}
+.ico .s{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ico .t{stroke-width:2.1}
+.ico .a{fill:var(--ac,#9DF0DF)}
+.ico .as{fill:var(--ac,#9DF0DF);stroke:currentColor;stroke-width:2.6;stroke-linejoin:round}
+.ico .k{fill:currentColor}
+.ico .d{fill:var(--dk,#0B6D60)}
+.ico .ds{fill:none;stroke:var(--dk,#0B6D60);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.stab .ico{width:21px;height:21px}
+.fsheet.ready .stab{background:var(--tab,var(--grad))}
+.bk-tab .ic .ico{width:21px;height:21px}
+.bk-tab.ready .ic{background:var(--tab,var(--grad))}
+.f-tab .mi{color:#0B6D60}
+.f-tab .mi .ico{width:21px;height:21px}
+.bk-ico .mi{display:contents}
+.bk-ico .ico{width:48px;height:48px;color:#0B6D60}
+.fc-art .ico{width:104px;height:104px;color:var(--dk,#0B6D60);transform:rotate(14deg) translate(-12px,-12px);filter:drop-shadow(0 6px 10px rgba(0,40,35,.18))}
+.pg-art .big .ico{width:82px;height:82px;color:var(--dk,#0B6D60)}
+.launch .tile .ico{width:44px;height:44px;color:#FFFFFF}
+/* decks still being prepared: grey and still */
+.fsheet.soon .stab,.bk-tab.soon .ic,.pg-art.soon .big{--ac:#E2EBE9;--dk:#9DB3AE}
+.fsheet.soon .ico *,.bk-tab.soon .ico *,.pg-art.soon .ico *{animation:none!important}
+@media (max-width:640px){
+  .fc-art .ico{width:90px;height:90px}
+  .pg-art .big .ico{width:64px;height:64px}
+  .bk-ico .ico{width:32px;height:32px}
+}
+@media (prefers-reduced-motion: reduce){.ico *{animation:none!important}}
+@keyframes icSpin{to{transform:rotate(360deg)}}
+@keyframes icPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+@keyframes icBlink{0%,100%{opacity:.18}35%,55%{opacity:1}}
+@keyframes icRock{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes icTwist{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
+@keyframes icSway{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+@keyframes icDrop{0%{transform:translateY(-5px);opacity:0}25%{opacity:1}70%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+@keyframes icSwing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes icLevel{from{transform:scaleY(.6)}to{transform:scaleY(1)}}
+@keyframes icDraw{0%{stroke-dashoffset:100;opacity:1}45%{stroke-dashoffset:0}85%{stroke-dashoffset:0;opacity:1}95%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:100;opacity:0}}
+@keyframes icArea{0%,25%{opacity:0}50%,85%{opacity:1}95%,100%{opacity:0}}
+@keyframes icDock{from{transform:translateY(-3px)}to{transform:translateY(6px)}}
+@keyframes icBubble{0%{transform:translateY(4px) scale(.6);opacity:0}30%{opacity:1}100%{transform:translateY(-9px) scale(1);opacity:0}}
+@keyframes icBob{from{transform:translateY(-1.5px)}to{transform:translateY(2px)}}
+@keyframes icFlow{to{stroke-dashoffset:-6}}
+@keyframes icJig{from{transform:translate(-.8px,-.8px)}to{transform:translate(.8px,.9px)}}
+@keyframes icPress{0%,55%,100%{transform:translateY(0)}25%,32%{transform:translateY(9px)}}
+@keyframes icBelt{to{transform:translateX(10px)}}
+@keyframes icTilt{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes icScan{from{transform:translate(-2px,-1px)}to{transform:translate(2px,1.5px)}}
+@keyframes icCheck{0%,15%{stroke-dashoffset:20}45%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:20}}
+@keyframes icBeat{0%,45%,100%{transform:scale(1)}12%{transform:scale(1.16)}24%{transform:scale(1)}34%{transform:scale(1.1)}}
+@keyframes icDrip{0%{transform:translateY(-2px);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+@keyframes icTint{from{opacity:.55}to{opacity:1}}
+@keyframes icWiggle{from{transform:rotate(-5deg) translateX(-1px)}to{transform:rotate(4deg) translateX(1px)}}
+@keyframes icFlag{from{transform:translateY(-1px)}to{transform:translateY(1px)}}
+@keyframes icGrind{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes icSweep{from{stroke-dashoffset:100}to{stroke-dashoffset:-100}}
+@keyframes icFocus{from{transform:translateY(-1px)}to{transform:translateY(1.5px)}}
+
 .f-front{position:absolute;left:0;right:0;bottom:0;height:61%;padding:18px 20px;border-radius:20px 20px 26px 26px;background:linear-gradient(172deg,#58DCCA 0%,#22BEAD 42%,#11978A 100%);color:#FFFFFF;transform-origin:50% 100%;transform:translateZ(10px) rotateX(-3deg);transition:transform .9s var(--ease),box-shadow .9s var(--ease);box-shadow:0 -12px 26px rgba(0,40,35,.20),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 18px rgba(0,60,52,.18);overflow:hidden}
 .f-front::before{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0));pointer-events:none}
 .f-front::after{content:"";position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 3px 3px;background:rgba(255,255,255,.55)}
@@ -1128,6 +1187,125 @@ const EASE = "cubic-bezier(.22,.8,.24,1)";
 const DECK_ICONS = [[/pharmacolog/i,"ti-pill"],[/biopharm/i,"ti-chart-line"],[/pharmacognos/i,"ti-plant-2"],[/biochem/i,"ti-dna-2"],[/medicinal/i,"ti-hexagons"],[/inorganic/i,"ti-atom-2"],[/organic/i,"ti-hexagons"],[/general chem/i,"ti-flask"],[/hospital/i,"ti-building-hospital"],[/dispensing/i,"ti-prescription"],[/clinical/i,"ti-stethoscope"],[/calculation/i,"ti-calculator"],[/toxicolog/i,"ti-biohazard"],[/dosage|delivery|\bdds\b/i,"ti-capsule"],[/physical/i,"ti-atom"],[/manufactur/i,"ti-building-factory-2"],[/jurisprudence|\blaw/i,"ti-gavel"],[/quality/i,"ti-shield-check"],[/public health/i,"ti-heartbeat"],[/qualitative|quantitative|analysis/i,"ti-test-pipe"],[/microbio|parasit/i,"ti-virus"]];
 function deckIcon(title, code){ for (const d of DECK_ICONS) if (d[0].test(title)) return d[1]; return ICONS[String(code).toUpperCase()] || "ti-presentation"; }
 
+/* ---------- Crafted icons: one per lesson, drawn from what the lesson is about ----------
+   Three tones: currentColor (white on a coloured tab, the deck's dark colour on white),
+   --ac (the deck's bright accent) and --dk (the deck's dark colour, for details on the accent).
+   Each has a small looping animation tied to its content; decks still "coming soon" stay still. */
+const DECK_KEYS = [[/pharmacolog/i,"pcol"],[/biopharm/i,"biophar"],[/pharmacognos/i,"pcog"],[/biochem/i,"biochem"],[/medicinal/i,"orgmed"],[/inorganic/i,"inorganic"],[/organic/i,"orgchem"],[/general chem/i,"genchem"],[/hospital/i,"hospi"],[/dispensing/i,"dispensing"],[/clinical/i,"clinphar"],[/calculation/i,"pharcal"],[/toxicolog/i,"toxi"],[/dosage|delivery|\bdds\b/i,"dds"],[/physical/i,"physpharm"],[/manufactur/i,"manuf"],[/jurisprudence|\blaw/i,"juris"],[/quality/i,"qaqc"],[/public health/i,"pubhealth"],[/qualitative|quantitative|analysis/i,"qualiquanti"],[/microbio|parasit/i,"micropara"]];
+function deckKey(title){ for (const d of DECK_KEYS) if (d[0].test(title)) return d[1]; return null; }
+/* [main, dark, bright] for each deck */
+const DECK_COL = {
+  genchem:["#2A8FE6","#145FA8","#8FD3FF"], inorganic:["#5A6BE0","#303FA6","#B9C2FF"], orgchem:["#17A878","#0B6E4E","#8BF0C4"], orgmed:["#8A5FE0","#5534A8","#D6C2FF"],
+  biochem:["#B24BCB","#73238A","#F0C2FB"], pcog:["#3E9F4A","#23692C","#CBF28E"],
+  hospi:["#12A0C0","#0A6A82","#9CEBFA"], dispensing:["#E8733A","#A9441A","#FFD1A8"], clinphar:["#DB4660","#9B2338","#FFC0CA"], pharcal:["#D4921E","#8F5A08","#FFE08A"],
+  biophar:["#1FA090","#0B6359","#9DF0DF"], pcol:["#1B93AE","#0B536A","#A8EEF7"], toxi:["#7DA81C","#4C6B0C","#E2F98A"],
+  dds:["#E2589A","#A42A65","#FFC3DE"], physpharm:["#2CA3D6","#156C93","#B8ECFF"], manuf:["#5F7F9C","#3A5268","#D3E0EC"], juris:["#B5872E","#7A5713","#FFE29A"],
+  qaqc:["#2F6FD6","#1A4799","#B5CFFF"], pubhealth:["#C9457F","#8A2353","#FFBCD9"], qualiquanti:["#7A4ED0","#4C2A93","#E0CCFF"], micropara:["#5AA832","#346E17","#DBF7A6"]
+};
+const MOD_AC = {MOD1:"#8FD3FF", MOD2:"#CBF28E", MOD3:"#FFE08A", MOD4:"#9DF0DF", MOD5:"#FFD1A8", MOD6:"#B5CFFF"};
+const pv = (x, y) => "transform-box:view-box;transform-origin:" + x + "px " + y + "px;";
+const an = (name, rest) => "animation:" + name + " " + rest + ";";
+function gearPath(cx, cy, ro, ri, n){
+  let d = "";
+  for (let i = 0; i < n; i++){
+    const a = i * 2 * Math.PI / n, w0 = .26, w1 = .17, P = (r, t) => (cx + r * Math.cos(t)).toFixed(2) + " " + (cy + r * Math.sin(t)).toFixed(2);
+    d += (i ? "L" : "M") + P(ri, a - w0) + "L" + P(ro, a - w1) + "L" + P(ro, a + w1) + "L" + P(ri, a + w0);
+  }
+  return d + "Z";
+}
+const ICO = {
+  /* General Chemistry: an atom, electrons orbiting */
+  genchem: '<g style="' + pv(24, 24) + an("icSpin", "16s linear infinite") + '"><ellipse class="s" cx="24" cy="24" rx="19" ry="7.5"/><ellipse class="s" cx="24" cy="24" rx="19" ry="7.5" transform="rotate(60 24 24)"/><ellipse class="s" cx="24" cy="24" rx="19" ry="7.5" transform="rotate(-60 24 24)"/><circle class="as" cx="43" cy="24" r="3.4"/></g>' +
+    '<circle class="as" cx="24" cy="24" r="5.6" style="' + pv(24, 24) + an("icPulse", "2.6s ease-in-out infinite") + '"/>',
+  /* Inorganic Chemistry: the periodic table, elements lighting up across it */
+  inorganic: '<rect class="a" x="6.4" y="10.4" width="5.2" height="5.2" rx="1" style="' + an("icBlink", "3.6s ease-in-out infinite") + '"/><rect class="a" x="21.4" y="17.4" width="5.2" height="7.2" rx="1" style="' + an("icBlink", "3.6s ease-in-out 1.2s infinite") + '"/><rect class="a" x="35.4" y="25.4" width="7.2" height="7.6" rx="1" style="' + an("icBlink", "3.6s ease-in-out 2.4s infinite") + '"/>' +
+    '<path class="s" d="M5 9h8v8h22V9h8v25H5z"/><path class="s t" d="M5 25h38M13 17v17M21 17v17M27 17v17M35 17v17M5 17h8"/><path class="s" d="M10 40.5h28"/>',
+  /* Organic Chemistry: a benzene ring, the electrons circling inside */
+  orgchem: '<path class="as" d="M22 12l13 7.5v15L22 42 9 34.5v-15z"/><circle class="ds" cx="22" cy="27" r="7" stroke-dasharray="5 3.4" style="' + pv(22, 27) + an("icSpin", "7s linear infinite") + '"/><path class="s" d="M35 19.5l6.5-4.2"/><circle class="k" cx="42.3" cy="14.6" r="3.2"/>',
+  /* Organic Medicinal Chemistry: a drug molecule and its capsule */
+  orgmed: '<path class="s" d="M17 5l9 5.2v10.4L17 25.8 8 20.6V10.2z"/><circle class="k" cx="17" cy="15.4" r="2.6"/><path class="s t" d="M26 20.6l3.5 3"/>' +
+    '<g style="' + pv(33, 33) + an("icRock", "3.6s ease-in-out infinite alternate") + '"><g transform="rotate(-40 33 33)"><path class="a" d="M33 28.3h-6a4.7 4.7 0 0 0 0 9.4h6z"/><rect class="s" x="21" y="27" width="24" height="12" rx="6"/><path class="s t" d="M33 27v12"/></g></g>',
+  /* Biochemistry: a DNA double helix, twisting */
+  biochem: '<g style="' + pv(24, 24) + an("icTwist", "3.6s ease-in-out infinite alternate") + '"><path class="s t" d="M16.5 8h15M18.5 19.5h11M15.5 24h17M18.5 28.5h11M16.5 40h15"/><path class="s" d="M15 5c0 10 18 9 18 19s-18 9-18 19"/><path class="s" style="stroke:var(--ac)" d="M33 5c0 10-18 9-18 19s18 9 18 19"/></g>',
+  /* Pharmacognosy: a medicinal leaf swaying, a drop of extract */
+  pcog: '<g style="' + pv(10, 40) + an("icSway", "4.6s ease-in-out infinite alternate") + '"><path class="as" d="M10 40C9 22 21 9 41 7c1 19-11 32-31 33z"/><path class="ds" d="M10 40C18 30 26 22 35 13M20 30l-1-7M26 23.5l7 .5M15 35l-4-5"/></g>' +
+    '<path class="k" d="M40 27c2.2 3 3 4.6 3 6a3 3 0 0 1-6 0c0-1.4.8-3 3-6z" style="' + an("icDrop", "3.2s ease-in infinite") + '"/>',
+  /* Hospital Pharmacy: the hospital, its cross pulsing */
+  hospi: '<path class="s" d="M4 42h40M9 42V17l15-9 15 9v25"/><path class="s t" d="M20 42v-7h8v7"/>' +
+    '<g style="' + pv(24, 23) + an("icPulse", "2.4s ease-in-out infinite") + '"><rect class="as" x="17" y="16" width="14" height="14" rx="3.5"/><path class="ds" d="M24 19.5v7M20.5 23h7"/></g>',
+  /* Dispensing: a prescription vial with its Rx label, gently rocking */
+  dispensing: '<g style="' + pv(24, 43) + an("icRock", "3.4s ease-in-out infinite alternate") + '"><path class="as" d="M14 14h20v25a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z"/><rect class="k" x="12" y="5.5" width="24" height="8.5" rx="2.5"/><path class="ds" style="stroke-width:2.3" d="M19.5 34.5v-9h3.8a2.7 2.7 0 0 1 0 5.4h-3.8M23 30.9l5.5 4.6M28.5 30.1l-4.8 5.4"/></g>',
+  /* Clinical Pharmacy: a stethoscope, the chest piece swinging */
+  clinphar: '<circle class="k" cx="11" cy="6" r="2.7"/><circle class="k" cx="27" cy="6" r="2.7"/><path class="s" d="M11 7v8a8 8 0 0 0 16 0V7"/>' +
+    '<g style="' + pv(19, 23) + an("icSwing", "3.2s ease-in-out infinite alternate") + '"><path class="s" d="M19 23v6a8 8 0 0 0 16 0v-3"/><circle class="as" cx="35" cy="21" r="5.6"/><circle class="d" cx="35" cy="21" r="2"/></g>',
+  /* Pharmaceutical Calculations: a graduated cylinder, the level rising and falling, and a percent sign */
+  pharcal: '<path class="a" d="M16.5 23h11v15.5a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2z" style="' + pv(22, 40.5) + an("icLevel", "3.6s ease-in-out infinite alternate") + '"/>' +
+    '<path class="s" d="M15 7v31.5a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V7M12.5 7h19M8 43h28"/><path class="s t" d="M29 14h4M29 20h3M29 26h4M29 32h3"/>' +
+    '<circle class="s t" cx="38" cy="10" r="2.7"/><circle class="s t" cx="44" cy="22" r="2.7"/><path class="s t" d="M44.5 7.5l-7 17"/>',
+  /* Biopharmaceutics: the plasma level curve drawing itself, the area under it filling */
+  biophar: '<path class="a" d="M8 41C12 22 16 13 21 13.5S31 30 43 36v5z" style="' + an("icArea", "5s ease-in-out infinite") + '"/><path class="s" d="M7 5v36h36"/>' +
+    '<path class="s" pathLength="100" stroke-dasharray="100" d="M8 41C12 22 16 13 21 13.5S31 30 43 36" style="' + an("icDraw", "5s ease-in-out infinite") + '"/><circle class="as" cx="20.6" cy="13.6" r="3.4" style="' + an("icArea", "5s ease-in-out infinite") + '"/>',
+  /* Pharmacology: a drug docking into its receptor */
+  pcol: '<path class="s" d="M4 41h40M10 41V27a7 7 0 0 1 7-7h2v9h10v-9h2a7 7 0 0 1 7 7v14"/><rect class="as" x="19.5" y="5" width="9" height="15" rx="4.5" style="' + an("icDock", "3s ease-in-out infinite alternate") + '"/>',
+  /* Toxicology: a poison bottle with fumes rising */
+  toxi: '<path class="as" d="M20 13c-6 3-9 7-9 13v12a4 4 0 0 0 4 4h18a4 4 0 0 0 4-4V26c0-6-3-10-9-13z"/><path class="s" d="M20 13V8h8v5"/><rect class="k" x="18.5" y="3" width="11" height="5.5" rx="2"/>' +
+    '<path class="d" d="M24 20.5a7 7 0 0 0-7 7c0 2.6 1.4 4.3 3 5v3h8v-3c1.6-.7 3-2.4 3-5a7 7 0 0 0-7-7z"/><circle class="a" cx="21.3" cy="27" r="1.9"/><circle class="a" cx="26.7" cy="27" r="1.9"/>' +
+    '<circle class="k" cx="34" cy="10" r="2" style="' + an("icBubble", "3s ease-out infinite") + '"/><circle class="k" cx="38" cy="15" r="1.5" style="' + an("icBubble", "3s ease-out 1.3s infinite") + '"/>',
+  /* Dosage Forms and Drug Delivery: a capsule, a scored tablet and a drop */
+  dds: '<g style="' + pv(19, 19) + an("icRock", "3.8s ease-in-out infinite alternate") + '"><g transform="rotate(-40 19 19)"><path class="a" d="M19 14.3h-6.5a4.7 4.7 0 0 0 0 9.4H19z"/><rect class="s" x="6" y="13" width="26" height="12" rx="6"/><path class="s t" d="M19 13v12"/></g></g>' +
+    '<g style="' + pv(32, 35) + an("icSpin", "10s linear infinite") + '"><circle class="as" cx="32" cy="35" r="8.5"/><path class="ds" d="M26.5 35h11"/></g>' +
+    '<path class="k" d="M42 6c1.8 2.5 2.6 3.9 2.6 5a2.6 2.6 0 0 1-5.2 0c0-1.1.8-2.5 2.6-5z" style="' + an("icBob", "2.6s ease-in-out infinite alternate") + '"/>',
+  /* Physical Pharmacy: molecules held by intermolecular forces */
+  physpharm: '<path class="s t" stroke-dasharray="3 3" d="M19 15.5l10-1M16.5 21.5l5 8M31 19.5l-4.5 9.5" style="' + an("icFlow", "1.2s linear infinite") + '"/>' +
+    '<g style="' + an("icJig", "2.2s ease-in-out infinite alternate") + '"><circle class="as" cx="13" cy="16" r="6.5"/><path class="ds" d="M10.4 16h5.2M13 13.4v5.2"/></g>' +
+    '<g style="' + an("icJig", "2.6s ease-in-out infinite alternate-reverse") + '"><circle class="as" cx="35" cy="14" r="6.5"/><path class="ds" d="M32.4 14h5.2"/></g>' +
+    '<g style="' + an("icJig", "2s ease-in-out .4s infinite alternate") + '"><circle class="s" cx="24" cy="35" r="7"/><circle class="k" cx="24" cy="35" r="2.6"/></g>',
+  /* Manufacturing Pharmacy: a tablet press stamping tablets on a moving belt */
+  manuf: '<g style="' + an("icBelt", "1.8s linear infinite") + '">' + [-6, 4, 14, 24, 34, 44].map(x => '<ellipse class="as" cx="' + x + '" cy="35.5" rx="4" ry="2.6"/>').join("") + '</g>' +
+    '<path class="s" d="M3 41h42"/><rect class="s" x="16" y="3.5" width="16" height="9" rx="2.5"/><rect class="k" x="21" y="12" width="6" height="8" rx="1" style="' + an("icPress", "1.8s ease-in-out infinite") + '"/>',
+  /* Jurisprudence: the scales of justice, tipping */
+  juris: '<path class="s" d="M24 9v31M15 42h18"/><circle class="k" cx="24" cy="7.5" r="3"/>' +
+    '<g style="' + pv(24, 13) + an("icTilt", "4s ease-in-out infinite alternate") + '"><path class="s" d="M8 13h32"/><path class="s t" d="M8 13l-5 12M8 13l5 12M40 13l-5 12M40 13l5 12"/><path class="as" d="M2.5 25h11a5.5 5.5 0 0 1-11 0z"/><path class="as" d="M34.5 25h11a5.5 5.5 0 0 1-11 0z"/></g>',
+  /* Quality Assurance and Quality Control: a magnifier scanning, the check mark drawing */
+  qaqc: '<g style="' + an("icScan", "4s ease-in-out infinite alternate") + '"><circle class="as" cx="20" cy="20" r="12.5"/><path class="ds" pathLength="20" stroke-dasharray="20" d="M14 20.5l4.5 4.5 8-9" style="' + an("icCheck", "4s ease-in-out infinite") + '"/><path class="s" style="stroke-width:5" d="M29.5 29.5L41 41"/></g>',
+  /* Public Health: a community and a beating heart */
+  pubhealth: '<path class="as" d="M24 21s-9-5.4-9-11.2A4.8 4.8 0 0 1 24 7a4.8 4.8 0 0 1 9 2.8C33 15.6 24 21 24 21z" style="' + pv(24, 14) + an("icBeat", "2.2s ease-in-out infinite") + '"/>' +
+    '<circle class="s" cx="11" cy="29.5" r="3.8"/><circle class="s" cx="24" cy="28" r="4.3"/><circle class="s" cx="37" cy="29.5" r="3.8"/><path class="s" d="M4.5 43a6.5 6.5 0 0 1 13 0M16.5 43a7.5 7.5 0 0 1 15 0M30.5 43a6.5 6.5 0 0 1 13 0"/>',
+  /* Qualitative and Quantitative Analysis: a titration, drops falling into the flask */
+  qualiquanti: '<rect class="a" x="21.6" y="9" width="3.8" height="10.6"/><rect class="s" x="20" y="3" width="7" height="18.5" rx="1.5"/><path class="s" d="M17 21.5h13M23.5 21.5v4"/>' +
+    '<circle class="as" cx="23.5" cy="28" r="1.9" style="' + an("icDrip", "2s ease-in infinite") + '"/>' +
+    '<path class="a" d="M16 39h15l4 4.5H12z" style="' + an("icTint", "4s ease-in-out infinite alternate") + '"/><path class="s" d="M20 30.5h7v4l8 9H12l8-9z"/>',
+  /* Microbiology and Parasitology: a bacterium swimming, cocci nearby */
+  micropara: '<g style="' + pv(22, 22) + an("icWiggle", "2.6s ease-in-out infinite alternate") + '"><g transform="rotate(-25 22 22)"><rect class="as" x="9" y="15.5" width="26" height="13" rx="6.5"/><circle class="d" cx="16" cy="22" r="1.7"/><circle class="d" cx="22" cy="20" r="1.7"/><circle class="d" cx="27.5" cy="23.5" r="1.7"/>' +
+    '<path class="s t" d="M35 19c3-2 5 1 8-1M35 25c3-1 5 2 8 0" style="' + an("icFlag", ".9s ease-in-out infinite alternate") + '"/></g></g>' +
+    '<circle class="as" cx="11" cy="38" r="4.5" style="' + pv(11, 38) + an("icPulse", "3s ease-in-out infinite") + '"/><circle class="as" cx="21.5" cy="41.5" r="3" style="' + pv(21.5, 41.5) + an("icPulse", "3s ease-in-out .8s infinite") + '"/>',
+
+  /* Module 1, Pharmaceutical Chemistry: a flask, bubbles rising */
+  MOD1: '<path class="a" d="M14.6 30h18.8l4.6 8.6a1.8 1.8 0 0 1-1.6 2.6H11.6a1.8 1.8 0 0 1-1.6-2.6z" style="' + an("icTint", "4s ease-in-out infinite alternate") + '"/><path class="s" d="M18 5h12M20.5 5v11L9.6 37.4A3 3 0 0 0 12.3 42h23.4a3 3 0 0 0 2.7-4.6L27.5 16V5"/>' +
+    '<circle class="k" cx="21" cy="25" r="1.9" style="' + an("icBubble", "2.8s ease-out infinite") + '"/><circle class="k" cx="27" cy="21" r="1.5" style="' + an("icBubble", "2.8s ease-out 1.2s infinite") + '"/>',
+  /* Module 2, Biochemistry and Pharmacognosy: a leaf with a DNA ladder for its vein */
+  MOD2: '<g style="' + pv(8, 41) + an("icSway", "5s ease-in-out infinite alternate") + '"><path class="as" d="M8 41C7 21 21 8 42 6c1 21-12 34-34 35z"/><path class="ds" d="M10 39C17 31 26 22 36 12"/><path class="ds t" d="M15 29.5l5.5 5.5M20 24.5l5.5 5.5M25 19.5l5.5 5.5M30 15l4 4"/></g>',
+  /* Module 3, Pharmacy practice: a mortar and pestle, grinding */
+  MOD3: '<g style="' + pv(24, 26) + an("icGrind", "2.4s ease-in-out infinite alternate") + '"><path class="s" style="stroke-width:5.5" d="M33 5L23 25"/></g><path class="as" d="M7 22h34a17 14 0 0 1-34 0z"/><path class="s" d="M19 36l-2 6h14l-2-6"/>',
+  /* Module 4, Pharmacology, Biopharmaceutics and Toxicology: a capsule and its effect on the heartbeat */
+  MOD4: '<path class="a" d="M24 9.3H14a4.7 4.7 0 0 0 0 9.4h10z"/><rect class="s" x="8" y="8" width="32" height="12" rx="6"/><path class="s t" d="M24 8v12"/>' +
+    '<path class="s" pathLength="100" stroke-dasharray="100" d="M4 33h9l3.5-7 5 15 5-12 3 4h14.5" style="' + an("icSweep", "3s linear infinite") + '"/>',
+  /* Module 5, Dosage forms, Physical Pharmacy, Manufacturing and Jurisprudence: a turning gear around a tablet */
+  MOD5: '<g style="' + pv(24, 24) + an("icSpin", "12s linear infinite") + '"><path class="s" d="' + gearPath(24, 24, 20, 15.5, 9) + '"/></g><circle class="as" cx="24" cy="24" r="8"/><path class="ds" d="M18.5 24h11"/>',
+  /* Module 6, Quality, Public Health, Analysis and Microbiology: a microscope, focusing */
+  MOD6: '<path class="s" d="M7 42h28M30 42v-9"/><path class="s" d="M21 13c9 1 14 8 12 20"/><path class="s" d="M5 30h18"/><circle class="k" cx="34" cy="26" r="2.5"/>' +
+    '<g style="' + an("icFocus", "3s ease-in-out infinite alternate") + '"><path class="as" d="M16.5 3.5l7 3.6-8 15.6-7-3.6z"/><path class="s t" d="M11 22l-2 4"/></g>'
+};
+function icoSvg(k){ return '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">' + ICO[k] + '</svg>'; }
+function deckVars(k){ const c = DECK_COL[k]; return "--ac:" + c[2] + ";--dk:" + c[1] + ";--tab:linear-gradient(160deg," + c[0] + "," + c[1] + ")"; }
+function deckBg(k){ const c = DECK_COL[k]; return "linear-gradient(155deg," + c[0] + " 0%," + c[1] + " 100%)"; }
+function deckGlyph(title, code){ const k = deckKey(title); return k ? icoSvg(k) : '<i class="ti ' + deckIcon(title, code) + '"></i>'; }
+function modIcon(code, cls){
+  const c = String(code).toUpperCase();
+  return ICO[c] ? '<i class="' + (cls || "") + ' mi" style="--ac:' + MOD_AC[c] + ';--dk:#0B6D60">' + icoSvg(c) + '</i>'
+    : '<i class="' + (cls || "") + ' ti ' + (ICONS[c] || "ti-book-2") + '"></i>';
+}
+
 /* Each ready deck gets a picture taken from a real part of its lesson */
 function membraneHeads(y0){ let s = ""; for (let x = -4; x <= 266; x += 9){ const y = y0 + Math.sin(x / 26) * 3; s += '<circle cx="' + x + '" cy="' + y.toFixed(1) + '" r="3.4" fill="rgba(255,255,255,.55)"/>'; } return s; }
 const ART = {
@@ -1232,8 +1410,9 @@ async function loadHome(){
 }
 function fcHtml(s, m, i){
   const art = deckArt(m.title);
-  return '<button class="deck fc' + (art ? ' has-art' : '') + '" data-id="' + esc(m.id) + '" data-mod="' + esc(s.code) + '" data-q="' + esc(String(m.title).toLowerCase()) + '" style="--d:' + (i * 90) + 'ms' + (art ? ';background:' + art.bg : '') + '">' +
-    (art ? art.svg() : '<svg class="mol" aria-hidden="true"><use href="#mol"/></svg><span class="fc-art"><i class="ti ' + deckIcon(m.title, s.code) + '"></i></span>') +
+  const key = art ? null : deckKey(m.title);
+  return '<button class="deck fc' + (art ? ' has-art' : '') + '" data-id="' + esc(m.id) + '" data-mod="' + esc(s.code) + '" data-q="' + esc(String(m.title).toLowerCase()) + '" style="--d:' + (i * 90) + 'ms' + (art ? ';background:' + art.bg : key ? ';background:' + deckBg(key) + ';' + deckVars(key) : '') + '">' +
+    (art ? art.svg() : key ? '<span class="fc-art">' + icoSvg(key) + '</span>' : '<svg class="mol" aria-hidden="true"><use href="#mol"/></svg><span class="fc-art"><i class="ti ' + deckIcon(m.title, s.code) + '"></i></span>') +
     '<span class="fc-top"><span class="t">' + esc(m.title) + '</span><span class="c">' + esc(modLabel(s)) + ' · 3D deck</span></span>' +
     '<span class="fc-go"><i class="ti ti-arrow-up-right"></i></span>' +
     '<span class="fc-tag"><i class="ti ti-player-play"></i>Open deck</span></button>';
@@ -1243,11 +1422,11 @@ function folderHtml(s, i){
   const sheets = s.items.map((m, k) => {
     const x = n > 1 ? 4 + k * (66 / (n - 1)) : 30;
     const rot = ((k % 2 ? 1 : -1) * (.5 + k * .35)).toFixed(2);
-    return '<span class="fsheet ' + (m.ready ? 'ready' : 'soon') + '" data-id="' + esc(m.id) + '" style="--i:' + k + ';--x:' + x.toFixed(1) + '%;--r:' + rot + 'deg"><span class="stab"><i class="ti ' + deckIcon(m.title, s.code) + '"></i></span></span>';
+    return '<span class="fsheet ' + (m.ready ? 'ready' : 'soon') + '" data-id="' + esc(m.id) + '" style="--i:' + k + ';--x:' + x.toFixed(1) + '%;--r:' + rot + 'deg"><span class="stab"' + (m.ready && deckKey(m.title) ? ' style="' + deckVars(deckKey(m.title)) + '"' : '') + '>' + deckGlyph(m.title, s.code) + '</span></span>';
   }).join("");
   return '<button class="folder" data-mod="' + esc(s.code) + '" style="--d:' + (i * 90) + 'ms" aria-label="Open ' + esc(modLabel(s)) + ' folder">' +
     '<span class="f-floor"></span><span class="f-obj">' +
-      '<span class="f-tab"><b><i class="ti ' + (ICONS[String(s.code).toUpperCase()] || "ti-book-2") + '"></i>' + esc(modLabel(s)) + '</b></span>' +
+      '<span class="f-tab"><b>' + modIcon(s.code) + esc(modLabel(s)) + '</b></span>' +
       '<span class="f-back"></span>' +
       '<span class="f-sheets">' + sheets + '</span>' +
       '<span class="f-front">' +
@@ -1456,6 +1635,7 @@ async function startDeck(id, title, el){
   if (el && el.classList.contains("loading")) return;
   if (el) el.classList.add("loading");
   $("#launch-title").textContent = title;
+  { const lk = deckKey(title), lt = $("#launch .tile"); if (lt){ lt.innerHTML = lk ? icoSvg(lk) : '<i class="ti ti-presentation"></i>'; lt.style.cssText = lk ? "background:" + deckBg(lk) + ";" + deckVars(lk) : ""; } }
   $("#launch").classList.add("in");
   try {
     const j = await call("open", {id: id});
@@ -1476,9 +1656,9 @@ $("#h-main").addEventListener("click", e => {
 /* ---------- Module binder: tabs and page turns ---------- */
 let BOOK = null, SKIP_POP = 0;
 function pageHtml(s, k){
-  const m = s.items[k], n = s.items.length, art = deckArt(m.title), icon = deckIcon(m.title, s.code);
+  const m = s.items[k], n = s.items.length, art = deckArt(m.title), key = deckKey(m.title);
   const pic = m.ready && art ? '<div class="pg-art" style="background:' + art.bg + '">' + art.svg() + '</div>'
-    : '<div class="pg-art' + (m.ready ? '' : ' soon') + '"><div class="big"><i class="ti ' + icon + '"></i></div></div>';
+    : '<div class="pg-art' + (m.ready ? '' : ' soon') + '"' + (m.ready && key ? ' style="background:' + deckBg(key) + ';' + deckVars(key) + '"' : '') + '><div class="big">' + deckGlyph(m.title, s.code) + '</div></div>';
   const text = m.ready ? (art ? art.note + ". Turn the 3D models and step through the slides at your own pace." : "Interactive 3D lesson. Turn the models and step through the slides at your own pace.")
     : "This deck is still being prepared. It will open here once your admin uploads it.";
   return '<article class="pg">' + pic +
@@ -1645,11 +1825,11 @@ function openBook(code, fromEl){
   const r = s.items.filter(m => m.ready).length, n = s.items.length, p = modParts(s);
   $("#bk-cover").innerHTML = '<svg class="mol" aria-hidden="true"><use href="#mol"/></svg>' +
     '<button class="bk-x" id="bk-x" aria-label="Close folder"><i class="ti ti-x"></i></button>' +
-    '<div class="bk-ico"><i class="ti ' + (ICONS[String(s.code).toUpperCase()] || "ti-book-2") + '"></i></div>' +
+    '<div class="bk-ico">' + modIcon(s.code) + '</div>' +
     '<div class="bk-kick">Module</div><div class="bk-num" id="bk-num">' + modNum(s) + '</div><div class="bk-sub">' + esc(p.sub || (n + (n === 1 ? " deck" : " decks") + " in this folder")) + '</div>' +
     '<div class="bk-prog">' + ringHtml(r, n, false) + '<div><b>' + r + ' of ' + n + '</b><span class="c">decks ready to open</span></div></div>' +
     '<div class="bk-hint"><i class="ti ti-hand-click"></i>Tap a tab or use the arrows to turn pages</div>';
-  $("#bk-tabs").innerHTML = s.items.map((m, k) => '<button class="bk-tab ' + (m.ready ? 'ready' : 'soon') + '" role="tab" data-k="' + k + '" style="--d:' + (250 + k * 80) + 'ms" title="' + esc(m.title) + '"><span class="ic"><i class="ti ' + deckIcon(m.title, s.code) + '"></i></span><span class="n">' + esc(m.title) + '</span></button>').join("");
+  $("#bk-tabs").innerHTML = s.items.map((m, k) => '<button class="bk-tab ' + (m.ready ? 'ready' : 'soon') + '" role="tab" data-k="' + k + '" style="--d:' + (250 + k * 80) + 'ms" title="' + esc(m.title) + '"><span class="ic"' + (m.ready && deckKey(m.title) ? ' style="' + deckVars(deckKey(m.title)) + '"' : '') + '>' + deckGlyph(m.title, s.code) + '</span><span class="n">' + esc(m.title) + '</span></button>').join("");
   $("#bk-stack").innerHTML = "";
   bookPage(first > -1 ? first : 0, false);
   fillRings($("#bk-cover"));
