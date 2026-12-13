@@ -109,8 +109,12 @@ html.on-login:not(.intro-on) .replay:hover{box-shadow:var(--sh-3);transform:tran
 }
 .bg .dots{position:absolute;inset:0;background-image:radial-gradient(circle at 17px 17px,rgba(40,170,150,.18) 0 1.2px,transparent 1.75px);background-size:34px 34px;opacity:0;transition:opacity .7s var(--ease)}
 #dotfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-#v-login .login-card.blast{transform:scale(.55);opacity:0;filter:blur(10px);transition:transform .34s cubic-bezier(.55,0,.8,.2),opacity .3s cubic-bezier(.55,0,.8,.2),filter .3s ease-in}
-html.dots-live .bg .dots{opacity:0!important;transition:none}
+#v-login .login-card.blast{transform:scale(.97) translateY(8px);opacity:0;filter:blur(4px);transition:transform .6s var(--ease),opacity .5s ease,filter .5s ease}
+/* Skip for the sign-in particles */
+.dots-skip{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:40;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 15px;border:0;border-radius:999px;background:#FFFFFF;color:#0B5F55;font-family:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:var(--sh-2);cursor:pointer;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+html.dots-run .dots-skip{opacity:1;transform:none;pointer-events:auto}
+html.dots-live .bg .dots{opacity:0!important;transition:opacity var(--grid-fade,.6s) ease}
+html.dots-hand .bg .dots{transition:opacity var(--grid-fade,.9s) ease}
 html.dots-snap .bg .dots{transition:none}
 .nointro .bg .dots,.dots-on .bg .dots{opacity:1}
 .bg .mol{display:none;position:absolute;right:-40px;top:90px;width:520px;height:520px;opacity:.5;fill:#F3FAF8;stroke:#BFDDD6;stroke-width:2;animation:floaty 14s ease-in-out infinite alternate}
@@ -919,6 +923,7 @@ html.replay-dock .replay#replay{display:inline-flex}
   <div class="dots"></div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
+<button class="dots-skip" id="dots-skip" type="button" aria-label="Skip the animation">Skip<i class="ti ti-player-skip-forward"></i></button>
 <button class="replay" id="replay" type="button" aria-label="Replay the intro"><i class="ti ti-player-play"></i><span>Replay intro</span></button>
 
 <!-- Sign in -->
@@ -1443,7 +1448,7 @@ async function loadHome(){
   $("#h-name").textContent = first ? "Hi " + first + ", ready to" : "Ready to";
   $("#b-admin").hidden = role.toLowerCase() !== "admin";
   closeBook(true);
-  if (DOTS.blast(!!ME.photo)) await new Promise(r => setTimeout(r, 520));
+  { const w = DOTS.blast(!!ME.photo); if (w) await new Promise(r => setTimeout(r, w)); }
   if (!ME.photo){ LAST_HOME = j; openPhoto(true); return; }
   dockOn("d-home");
   go("home");
@@ -3012,197 +3017,245 @@ const INTRO = (() => {
 })();
 
 /* ---------- Background dots while signing in: they glide off the grid, revolve around the card, then glide back ---------- */
+/* ===== Sign-in particles (user's spec, Dec 14) =====
+   Sign in pressed: the dotted background fades away and a cloud of dots swoops out from behind the card,
+   settles into rings shaped like the card and drifts slowly around it while the sign-in is checked.
+   Answer back: the dots ripple outward (nearest first, out to the corners) and land exactly on the background
+   dot grid; the plain CSS grid fades back in as the particles fade out, so the switch can't be seen.
+   All times are in seconds and can be tuned here. */
+const MF_DOTS = {
+  speed: 1,        // overall speed (2 = twice as fast)
+  inDelay: .25,    // random wait before each dot swoops out
+  inDur: .75,      // swoop out to the rings
+  minRing: 2.0,    // the spread starts at least this long after Sign in is pressed
+  drift: .012,     // how fast the cloud travels around the card (laps per second)
+  ripple: 1.85,    // stretch of the outward ripple (near dots leave first)
+  flight: 1.67,    // each dot's flight to its grid spot
+  gridAt: 2.1,     // the CSS grid starts fading back in this long after the spread starts
+  gridFade: .9,    // CSS grid fade-in
+  partFade: 1.3,   // particles fade-out
+  homeAfter: .45   // after a successful sign-in, the home screen starts rising this long after the spread starts
+};
 const DOTS = (() => {
-  const GRID = 34, IN = 1300, OUT = 1100, STAG = .5, SPACING = 11, RINGS = 6, M0 = 18, MSTEP = 15;
-  /* the blast after signing in: a short inhale, then a flash, a shockwave and the dots flying out and settling into the background */
-  const INHALE = 320, WAVE = 1500;
-  let cv = null, ctx = null, raf = 0, W = 0, H = 0, DPR = 1, N = 0, live = false, cardEl = null;
-  let gx, gy, dl, rg, s0, gd, rings = [], box = null, g = 0, target = 0, last = 0, t0 = 0;
-  let BL = null, bac = null, bfx = null;
-  const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const GRID = 34, OFF = 17;                        /* same grid as the CSS background: one dot per 34 px square */
+  const C1 = [17 / 255, 140 / 255, 124 / 255], A1 = .72, S1 = 3.1;   /* around the card */
+  const C2 = [40 / 255, 170 / 255, 150 / 255], A2 = .22, S2 = 2.9;   /* on the grid (looks like the CSS dots) */
+  const VS = "attribute vec4 a_p;attribute vec4 a_c;uniform vec2 u_res;uniform float u_dpr;varying vec4 v_c;" +
+    "void main(){float s=1400.0/(1400.0-a_p.z);vec2 p=a_p.xy*s;gl_Position=vec4(p.x/(u_res.x*0.5),-p.y/(u_res.y*0.5),0.0,1.0);" +
+    "gl_PointSize=a_p.w*s*u_dpr;v_c=a_c;}";
+  const FS = "precision mediump float;varying vec4 v_c;" +
+    "void main(){float r=length(gl_PointCoord-0.5)*2.0;float a=(1.0-smoothstep(0.45,1.0,r))*v_c.a;if(a<0.004)discard;gl_FragColor=vec4(v_c.rgb*a,a);}";
+  let cv = null, gl = null, c2d = null, uRes = null, uDpr = null, buf = null;
+  let W = 0, H = 0, DPR = 1, N = 0, live = false, raf = 0, cardEl = null, box = null, spread = 120;
+  let T0 = 0, T2 = 0, phase = 0, handed = false, pending = null, data = null;
+  let r0, r1, r3, zr, dIn, side, lift, side2, jit;        /* per-dot random numbers, picked once */
+  let sx, sy, sz, sa, ss;                                  /* where each dot starts its swoop */
+  let cx, cy, cz, ca, cs;                                  /* where each dot is now */
+  let tx, ty, dly, prim, dep, fx, fy, fz, fa, fs, fc;      /* the spread: grid target, delay and departure state */
+  let bac = null, bfx = null;
   const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
-  /* a point on a rounded rectangle around the card, by distance s along its edge */
-  function rr(R, s){
-    const { x0, y0, x1, y1, r } = R, lw = x1 - x0 - 2 * r, lh = y1 - y0 - 2 * r, q = Math.PI * r / 2;
-    s = ((s % R.P) + R.P) % R.P;
-    if (s < lw) return [x0 + r + s, y0]; s -= lw;
-    if (s < q) { const a = -Math.PI / 2 + s / r; return [x1 - r + Math.cos(a) * r, y0 + r + Math.sin(a) * r]; } s -= q;
-    if (s < lh) return [x1, y0 + r + s]; s -= lh;
-    if (s < q) { const a = s / r; return [x1 - r + Math.cos(a) * r, y1 - r + Math.sin(a) * r]; } s -= q;
-    if (s < lw) return [x1 - r - s, y1]; s -= lw;
-    if (s < q) { const a = Math.PI / 2 + s / r; return [x0 + r + Math.cos(a) * r, y1 - r + Math.sin(a) * r]; } s -= q;
-    if (s < lh) return [x0, y1 - r - s]; s -= lh;
-    const a = Math.PI + s / r; return [x0 + r + Math.cos(a) * r, y0 + r + Math.sin(a) * r];
-  }
-  function rrPath(m){
-    const x = box.x0 - m, y = box.y0 - m, w = box.x1 - box.x0 + 2 * m, h = box.y1 - box.y0 + 2 * m, r = Math.min(box.r + m, w / 2, h / 2);
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-  function setup(el){
+  const inOut = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  const sp = () => Math.max(.05, Number(MF_DOTS.speed) || 1);
+  const R = () => document.documentElement;
+
+  function measure(){
     W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    const b = el.getBoundingClientRect(), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 28, cx = b.left + b.width / 2, cy = b.top + b.height / 2;
-    box = { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom, r: rad, cx, cy };
-    rings = [];
-    for (let i = 0; i < RINGS; i++) {
-      const m = M0 + i * MSTEP, R = { x0: b.left - m, y0: b.top - m, x1: b.right + m, y1: b.bottom + m, r: rad + m };
-      R.P = 2 * (R.x1 - R.x0 - 2 * R.r) + 2 * (R.y1 - R.y0 - 2 * R.r) + 2 * Math.PI * R.r;
-      R.cap = Math.floor(R.P / SPACING); R.v = (i % 2 ? -1 : 1) * (120 - i * 12); rings.push(R);
+    if (gl) gl.viewport(0, 0, cv.width, cv.height);
+    if (cardEl) {
+      const b = cardEl.getBoundingClientRect();
+      box = { cx: b.left + b.width / 2, cy: b.top + b.height / 2, w: b.width, h: b.height, r: parseFloat(getComputedStyle(cardEl).borderTopLeftRadius) || 24 };
+      const room = Math.max((W - b.width) / 2, (H - b.height) / 2);
+      spread = Math.min(.2 * Math.min(W, H), Math.max(60, room * 1.1));
     }
-    /* the grid dots, nearest to the card first */
-    const cols = Math.ceil(W / GRID), rows = Math.ceil(H / GRID), pts = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const x = GRID / 2 + c * GRID, y = GRID / 2 + r * GRID, dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
-      pts.push({ x, y, d: Math.hypot(dx, dy), a: Math.atan2(y - cy, x - cx) });
-    }
-    pts.sort((p, q) => p.d - q.d);
-    N = pts.length; gx = new Float32Array(N); gy = new Float32Array(N); dl = new Float32Array(N); gd = new Float32Array(N); rg = new Int16Array(N).fill(-1); s0 = new Float32Array(N);
-    const maxD = pts.length ? pts[pts.length - 1].d + 1 : 1;
-    let k = 0;
-    rings.forEach((R, ri) => {
-      const grp = pts.slice(k, k + R.cap).map((p, j) => ({ p, idx: k + j })); if (!grp.length) return;
-      const step = R.P / grp.length, slots = [];
-      for (let j = 0; j < grp.length; j++) { const s = j * step, [px, py] = rr(R, s); slots.push({ s, a: Math.atan2(py - cy, px - cx) }); }
-      grp.sort((u, v) => u.p.a - v.p.a); slots.sort((u, v) => u.a - v.a);
-      grp.forEach((o, j) => { rg[o.idx] = ri; s0[o.idx] = slots[j].s; });
-      k += grp.length;
-    });
-    pts.forEach((p, i) => { gx[i] = p.x; gy[i] = p.y; gd[i] = p.d; dl[i] = STAG * (p.d / maxD); });
   }
-  /* where dot i is while circling the card */
-  function orbitAt(i, t, o){
-    let x = gx[i], y = gy[i], e = 0;
-    if (rg[i] >= 0) {
-      e = ease(clamp(g * (1 + STAG) - dl[i]));
-      if (e > 0) { const R = rings[rg[i]], [ox, oy] = rr(R, s0[i] + R.v * t); x += (ox - x) * e; y += (oy - y) * e; }
-    }
-    o[0] = x; o[1] = y; o[2] = e;
-  }
-  const O = [0, 0, 0];
-  function drawOrbit(now){
-    /* k: the inhale before the blast, the dots rush into a glowing core at the middle of the card */
-    const t = (now - t0) / 1000, k = BL ? clamp(1 - (BL.at - now) / INHALE) : 0, kk = k * k * k;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (k > 0) {
-      const rad = 16 + 60 * k, gr = ctx.createRadialGradient(box.cx, box.cy, 0, box.cx, box.cy, rad);
-      gr.addColorStop(0, "rgba(120,232,206," + (.55 * k) + ")"); gr.addColorStop(1, "rgba(120,232,206,0)");
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(box.cx, box.cy, rad, 0, 6.2832); ctx.fill();
-    }
-    ctx.fillStyle = "#28AA96";
-    for (let i = 0; i < N; i++) {
-      orbitAt(i, t, O); let x = O[0], y = O[1]; const e = O[2];
-      if (kk > 0 && e > .05) { x += (box.cx + BL.jx[i] - x) * kk; y += (box.cy + BL.jy[i] - y) * kk; }
-      const r = 1.45 + .75 * e + .3 * k * e, a = .18 + (.42 + .12 * Math.sin(t * 3 + i)) * e + .35 * k * e;
-      ctx.globalAlpha = Math.min(1, a); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-  /* the blast: from the core, every dot flies out to its own spot in the background grid */
-  function launch(now){
-    const px = new Float32Array(N), py = new Float32Array(N), sx = new Float32Array(N), sy = new Float32Array(N), dur = new Float32Array(N);
-    const vx = new Float32Array(N), vy = new Float32Array(N), hit = new Float32Array(N), amp = new Float32Array(N), fly = new Uint8Array(N), kd = new Uint8Array(N);
-    const t = (now - t0) / 1000, far = Math.hypot(Math.max(box.cx, W - box.cx), Math.max(box.cy, H - box.cy));
-    for (let i = 0; i < N; i++) {
-      orbitAt(i, t, O);
-      if (O[2] > .05) {
-        fly[i] = 1; px[i] = sx[i] = box.cx + BL.jx[i]; py[i] = sy[i] = box.cy + BL.jy[i];
-        dur[i] = .95 + .6 * Math.hypot(gx[i] - box.cx, gy[i] - box.cy) / far + Math.random() * .2;
-      } else { px[i] = gx[i]; py[i] = gy[i]; hit[i] = gd[i] / WAVE; amp[i] = 380 * Math.exp(-gd[i] / 420) + 50; }
-    }
-    BL.go = true; BL.t = now; BL.last = 0;
-    Object.assign(BL, { px, py, sx, sy, dur, vx, vy, hit, amp, fly, kd });
-    BL.far = far + 60;
-  }
-  function stepBlast(now, dt){
-    const B = BL, te = (now - B.t) / 1000, { px, py, sx, sy, dur, vx, vy, hit, amp, fly, kd } = B;
-    const h = Math.max(1, Math.min(dt, 50)) / 1000;
-    /* dots that were not circling: the shockwave gives them a push and they spring back */
-    for (let i = 0; i < N; i++) if (!fly[i] && !kd[i] && te >= hit[i]) {
-      const dx = gx[i] - box.cx, dy = gy[i] - box.cy, L = Math.hypot(dx, dy) || 1;
-      vx[i] += dx / L * amp[i]; vy[i] += dy / L * amp[i]; kd[i] = 1;
-    }
-    let moving = false;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
-    /* flash */
-    if (te < .7) {
-      const a = .38 * Math.pow(1 - te / .7, 2), rad = Math.max(box.x1 - box.x0, box.y1 - box.y0) * .6 + WAVE * te * .55;
-      const gr = ctx.createRadialGradient(box.cx, box.cy, 0, box.cx, box.cy, rad);
-      gr.addColorStop(0, "rgba(110,226,200," + a + ")"); gr.addColorStop(.55, "rgba(110,226,200," + (a * .45) + ")"); gr.addColorStop(1, "rgba(110,226,200,0)");
-      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-    }
-    /* shockwave: two rings shaped like the card, growing to the screen edges */
-    [[0, 1], [.11, .55]].forEach(([lag, k]) => {
-      const m = WAVE * (te - lag) * (lag ? .8 : 1); if (m <= 0 || m > B.far) return;
-      const f = 1 - m / B.far;
-      rrPath(m); ctx.strokeStyle = "rgba(19,165,140," + (.18 * f * k) + ")"; ctx.lineWidth = 18 * f + 2; ctx.stroke();
-      ctx.strokeStyle = "rgba(19,165,140," + (.7 * f * f * k) + ")"; ctx.lineWidth = 3 * f + .7; ctx.stroke();
-    });
-    const wave = WAVE * te; ctx.lineCap = "round";
-    for (let i = 0; i < N; i++) {
-      let x, y, r = 1.45, a = .18;
-      if (fly[i]) {
-        const u = clamp(te / dur[i]), v = u - 1, e = 1 + 2.4 * v * v * v + 1.4 * v * v;
-        x = sx[i] + (gx[i] - sx[i]) * e; y = sy[i] + (gy[i] - sy[i]) * e;
-        if (u < 1) moving = true;
-        const q = Math.pow(1 - u, 1.4); a += .55 * q; r += 1.1 * q;
-        const ddx = x - px[i], ddy = y - py[i], sp = Math.hypot(ddx, ddy) / h;
-        ctx.globalAlpha = Math.min(1, a);
-        if (sp > 320 && B.last) {
-          const k = Math.min(1, 26 / (sp * h));
-          ctx.strokeStyle = "#28AA96"; ctx.lineWidth = r * 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ddx * k, y - ddy * k); ctx.stroke();
-        } else { ctx.fillStyle = "#28AA96"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
-        px[i] = x; py[i] = y;
-      } else {
-        if (kd[i]) {
-          vx[i] += (-100 * (px[i] - gx[i]) - 8 * vx[i]) * h; vy[i] += (-100 * (py[i] - gy[i]) - 8 * vy[i]) * h;
-          px[i] += vx[i] * h; py[i] += vy[i] * h;
-          if (Math.abs(px[i] - gx[i]) + Math.abs(py[i] - gy[i]) > .3 || Math.abs(vx[i]) + Math.abs(vy[i]) > 4) moving = true;
-        }
-        const d = (gd[i] - wave) / 42, w = Math.exp(-d * d); a += .55 * w; r += 1.1 * w;
-        ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = "#28AA96"; ctx.beginPath(); ctx.arc(px[i], py[i], r, 0, 6.2832); ctx.fill();
+  function makeCanvas(){
+    cv = document.createElement("canvas"); cv.id = "dotfx"; cv.setAttribute("aria-hidden", "true");
+    const bg = document.querySelector(".bg"); bg.parentNode.insertBefore(cv, bg.nextSibling);
+    gl = null; c2d = null;
+    try { gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false }); } catch(e){ gl = null; }
+    if (gl) {
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+      const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS), p = gl.createProgram();
+      if (vs && fs) { gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p); }
+      if (!vs || !fs || !gl.getProgramParameter(p, gl.LINK_STATUS)) gl = null;
+      else {
+        gl.useProgram(p); uRes = gl.getUniformLocation(p, "u_res"); uDpr = gl.getUniformLocation(p, "u_dpr");
+        buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        const aP = gl.getAttribLocation(p, "a_p"), aC = gl.getAttribLocation(p, "a_c");
+        gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 4, gl.FLOAT, false, 32, 0);
+        gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 32, 16);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
       }
     }
-    ctx.globalAlpha = 1; B.last = now;
-    return te > 3.4 || (!moving && wave > B.far);
+    if (!gl) c2d = cv.getContext("2d");
+  }
+  function alloc(){
+    N = Math.max(1500, Math.min(5000, Math.round(W * H / 400)));
+    const F = () => new Float32Array(N), rnd = () => Float32Array.from({ length: N }, Math.random);
+    r0 = rnd(); r1 = rnd(); r3 = rnd();
+    zr = Float32Array.from({ length: N }, () => (Math.random() * 2 - 1) * 30);
+    dIn = Float32Array.from({ length: N }, () => Math.random() * MF_DOTS.inDelay);
+    side = Float32Array.from({ length: N }, () => (Math.random() * 2 - 1) * 120);
+    lift = Float32Array.from({ length: N }, () => 200 + Math.random() * 140);
+    side2 = Float32Array.from({ length: N }, () => (Math.random() * 2 - 1) * 30);
+    jit = Float32Array.from({ length: N }, () => Math.random() * .06);
+    sx = F(); sy = F(); sz = F(); sa = F(); ss = F(); cx = F(); cy = F(); cz = F(); ca = F(); cs = F();
+    tx = F(); ty = F(); dly = F(); fx = F(); fy = F(); fz = F(); fa = F(); fs = F(); fc = F();
+    prim = new Uint8Array(N); dep = new Uint8Array(N);
+    data = new Float32Array(N * 8);
+    if (gl) gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+  }
+
+  /* a spot on a rounded rectangle around the card (same shape as the card), drifting clockwise from the top-left corner */
+  function ring(i, t, o){
+    const off = 16 + spread * Math.pow(r1[i], 1.5);
+    const hw = box.w / 2 + off, hh = box.h / 2 + off, rad = Math.min(box.r + off, hw, hh);
+    const lw = 2 * (hw - rad), lh = 2 * (hh - rad), q = Math.PI * rad / 2, P = 2 * lw + 2 * lh + 4 * q;
+    let s = (((r3[i] + t * MF_DOTS.drift) % 1) + 1) % 1 * P, x, y;
+    const L = box.cx - hw, T = box.cy - hh, Rr = box.cx + hw, B = box.cy + hh;
+    if (s < lw) { x = L + rad + s; y = T; }
+    else if ((s -= lw) < q) { const a = -Math.PI / 2 + s / rad; x = Rr - rad + Math.cos(a) * rad; y = T + rad + Math.sin(a) * rad; }
+    else if ((s -= q) < lh) { x = Rr; y = T + rad + s; }
+    else if ((s -= lh) < q) { const a = s / rad; x = Rr - rad + Math.cos(a) * rad; y = B - rad + Math.sin(a) * rad; }
+    else if ((s -= q) < lw) { x = Rr - rad - s; y = B; }
+    else if ((s -= lw) < q) { const a = Math.PI / 2 + s / rad; x = L + rad + Math.cos(a) * rad; y = B - rad + Math.sin(a) * rad; }
+    else if ((s -= q) < lh) { x = L; y = B - rad - s; }
+    else { s -= lh; const a = Math.PI + s / rad; x = L + rad + Math.cos(a) * rad; y = T + rad + Math.sin(a) * rad; }
+    o[0] = x; o[1] = y + Math.sin(t * .8 + r0[i] * 9) * 4; o[2] = zr[i];
+  }
+  /* stage 1: swoop from the start spot to the ring (sideways and toward the viewer on the way), fading in */
+  const O = [0, 0, 0];
+  function stage1(i, t){
+    ring(i, t, O);
+    const e = inOut(clamp((t - dIn[i]) / MF_DOTS.inDur)), b = Math.sin(Math.PI * e);
+    const dx = O[0] - sx[i], dy = O[1] - sy[i], L = Math.hypot(dx, dy) || 1;
+    cx[i] = sx[i] + dx * e - dy / L * side[i] * b;
+    cy[i] = sy[i] + dy * e + dx / L * side[i] * b;
+    cz[i] = sz[i] + (O[2] - sz[i]) * e + lift[i] * b;
+    ca[i] = sa[i] + (A1 - sa[i]) * e; cs[i] = ss[i] + (S1 - ss[i]) * e;
+    return 0;
+  }
+  /* stage 2 targets: grid spots paired with dots by angle around the card, so paths don't cross */
+  function beginSpread(now){
+    T2 = now; phase = 2; pending = null;
+    const t1 = (now - T0) / 1000 * sp();
+    for (let i = 0; i < N; i++) stage1(i, t1);
+    const spots = [];
+    for (let y = OFF; y < H + GRID; y += GRID) for (let x = OFF; x < W + GRID; x += GRID) if (x <= W + 2 && y <= H + 2) spots.push([x, y]);
+    for (let i = spots.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
+    const M = Math.min(N, spots.length), chosen = spots.slice(0, M);
+    const ang = (x, y) => Math.atan2(y - box.cy, x - box.cx);
+    chosen.sort((a, b) => ang(a[0], a[1]) - ang(b[0], b[1]));
+    const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => ang(cx[a], cy[a]) - ang(cx[b], cy[b]));
+    const far = Math.max(Math.hypot(box.cx, box.cy), Math.hypot(W - box.cx, box.cy), Math.hypot(box.cx, H - box.cy), Math.hypot(W - box.cx, H - box.cy)) || 1;
+    let lastT = -1;
+    order.forEach((i, k) => {
+      const ti = Math.min(M - 1, Math.floor(k * M / N)), s = chosen[ti];
+      tx[i] = s[0]; ty[i] = s[1]; prim[i] = ti !== lastT ? 1 : 0; lastT = ti; dep[i] = 0;   /* one dot per spot keeps its colour; extras fade away */
+      dly[i] = (.1 + .5 * Math.hypot(s[0] - box.cx, s[1] - box.cy) / far + jit[i]) * MF_DOTS.ripple;
+    });
+    if (bfx && bac && bac.state === "running" && store.get("mf_sound") !== "off") { try { bfx.scatter(bac.currentTime + .05); } catch(e){} }
+  }
+  function draw(){
+    const hw = W / 2, hh = H / 2;
+    if (gl) {
+      gl.uniform2f(uRes, W, H); gl.uniform1f(uDpr, DPR);
+      gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.drawArrays(gl.POINTS, 0, N);
+    } else {
+      c2d.setTransform(DPR, 0, 0, DPR, 0, 0); c2d.clearRect(0, 0, W, H);
+      for (let i = 0, k = 0; i < N; i++, k += 8) {
+        const a = data[k + 7]; if (a < .004) continue;
+        const s = 1400 / (1400 - data[k + 2]);
+        c2d.globalAlpha = Math.min(1, a); c2d.fillStyle = "rgb(" + (data[k + 4] * 255 | 0) + "," + (data[k + 5] * 255 | 0) + "," + (data[k + 6] * 255 | 0) + ")";
+        c2d.beginPath(); c2d.arc(hw + data[k] * s, hh + data[k + 1] * s, Math.max(.4, data[k + 3] * s * .42), 0, 6.2832); c2d.fill();
+      }
+      c2d.globalAlpha = 1;
+    }
   }
   function frame(now){
-    const dt = Math.min(64, now - last); last = now;
-    if (BL) {
-      if (!BL.go && now >= BL.at) launch(now);
-      if (BL.go) { if (stepBlast(now, dt)) { finish(); return; } raf = requestAnimationFrame(frame); return; }
-    } else g = target > g ? Math.min(1, g + dt / IN) : Math.max(0, g - dt / OUT);
-    drawOrbit(now);
-    if (!BL && target === 0 && g === 0) { finish(); return; }
+    if (!live) return;
+    if (pending && now >= pending.at && phase === 1) { const p = pending; beginSpread(now); pending = null; if (p.card && cardEl) cardEl.classList.add("blast"); }
+    const t1 = (now - T0) / 1000 * sp(), t2 = phase === 2 ? (now - T2) / 1000 * sp() : 0;
+    const fl = MF_DOTS.flight, hw = W / 2, hh = H / 2;
+    let gf = 1;
+    if (phase === 2 && t2 >= MF_DOTS.gridAt) {
+      if (!handed) { handed = true; const r = R(); r.style.setProperty("--grid-fade", MF_DOTS.gridFade / sp() + "s"); r.classList.add("dots-hand"); r.classList.remove("dots-live"); }
+      gf = 1 - clamp((t2 - MF_DOTS.gridAt) / MF_DOTS.partFade);
+    }
+    for (let i = 0, k = 0; i < N; i++, k += 8) {
+      let x, y, z, a, s, cr = C1[0], cg = C1[1], cb = C1[2];
+      if (phase === 2 && t2 >= dly[i]) {
+        if (!dep[i]) { stage1(i, t1); fx[i] = cx[i]; fy[i] = cy[i]; fz[i] = cz[i]; fa[i] = ca[i]; fs[i] = cs[i]; dep[i] = 1; }
+        const e = inOut(clamp((t2 - dly[i]) / fl)), b = Math.sin(Math.PI * e);
+        const dx = tx[i] - fx[i], dy = ty[i] - fy[i], L = Math.hypot(dx, dy) || 1;
+        x = fx[i] + dx * e - dy / L * side2[i] * b; y = fy[i] + dy * e + dx / L * side2[i] * b; z = fz[i] * (1 - e) + 90 * b;
+        a = (fa[i] + (A2 - fa[i]) * e + .14 * b) * (prim[i] ? 1 : 1 - e); s = fs[i] + (S2 - fs[i]) * e + 1.2 * b;
+        cr += (C2[0] - cr) * e; cg += (C2[1] - cg) * e; cb += (C2[2] - cb) * e;
+        cx[i] = x; cy[i] = y; cz[i] = z; ca[i] = a; cs[i] = s;
+      } else { stage1(i, t1); x = cx[i]; y = cy[i]; z = cz[i]; a = ca[i]; s = cs[i]; }
+      data[k] = x - hw; data[k + 1] = y - hh; data[k + 2] = z; data[k + 3] = s; data[k + 4] = cr; data[k + 5] = cg; data[k + 6] = cb; data[k + 7] = a * gf;
+    }
+    draw();
+    if (phase === 2 && t2 >= MF_DOTS.gridAt + MF_DOTS.partFade) { finish(); return; }
     raf = requestAnimationFrame(frame);
   }
-  /* hand the dots back to the plain background (same spots, so it is seamless) */
-  function finish(){
-    live = false; raf = 0; BL = null; const R = document.documentElement;
-    R.classList.add("dots-snap"); R.classList.remove("dots-live"); void cv.offsetWidth;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); requestAnimationFrame(() => R.classList.remove("dots-snap"));
+  /* done: the CSS grid is showing, the canvas goes away */
+  function finish(quick){
+    live = false; cancelAnimationFrame(raf); raf = 0; phase = 0; pending = null;
+    const r = R(); r.classList.remove("dots-run");
+    if (!handed) { r.style.setProperty("--grid-fade", (quick ? .35 : MF_DOTS.gridFade) + "s"); r.classList.add("dots-hand"); r.classList.remove("dots-live"); }
+    const c = cv; cv = null;
+    if (c) {
+      const g = gl; gl = null; c2d = null;
+      const gone = () => { try { const x = g && g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch(e){} c.remove(); };
+      if (quick) { c.style.transition = "opacity .35s ease"; c.style.opacity = "0"; setTimeout(gone, 400); } else gone();
+    }
+    setTimeout(() => { if (!live) r.classList.remove("dots-hand"); }, 1200);
   }
+  function requestSpread(card){
+    if (!live) return 0;
+    if (phase === 2 || pending) return pending ? Math.max(0, pending.at - performance.now()) + MF_DOTS.homeAfter * 1000 / sp() : 0;
+    const now = performance.now(), at = Math.max(now, T0 + MF_DOTS.minRing * 1000 / sp());
+    pending = { at, card: !!card };
+    return (at - now) + MF_DOTS.homeAfter * 1000 / sp();
+  }
+  addEventListener("resize", () => {
+    if (!live) return;
+    if (phase === 2) { finish(true); return; }
+    measure();
+  });
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#dots-skip") && live) finish(true); });
   return {
+    /* Sign in pressed */
     start(el){
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || !el) return;
-      if (!cv){ cv = document.createElement("canvas"); cv.id = "dotfx"; cv.setAttribute("aria-hidden", "true"); const bg = document.querySelector(".bg"); bg.parentNode.insertBefore(cv, bg.nextSibling); ctx = cv.getContext("2d"); }
-      /* sound for the blast is woken up now, while the tap is fresh */
       if (store.get("mf_sound") !== "off") { try { const C = window.AudioContext || window.webkitAudioContext; if (!bac && C) { bac = new C(); bfx = makeSfx(bac, MF_SOUND); } if (bac) bac.resume().catch(() => {}); } catch(e){ bac = null; } }
-      cardEl = el; target = 1;
-      if (!live) { live = true; BL = null; g = 0; setup(el); t0 = last = performance.now(); frame(last); document.documentElement.classList.add("dots-live"); }
+      cardEl = el; el.classList.remove("blast");
+      const r = R(), again = live && N > 0;
+      if (!cv) { makeCanvas(); }
+      measure();
+      if (again) {               /* pressed again while the dots were still moving: start from wherever they are */
+        for (let i = 0; i < N; i++) { sx[i] = cx[i]; sy[i] = cy[i]; sz[i] = cz[i]; sa[i] = ca[i]; ss[i] = cs[i]; }
+      } else {
+        alloc();
+        for (let i = 0; i < N; i++) {   /* start hidden behind the card's middle, scattered within 40 px */
+          const a = Math.random() * 6.2832, d = 40 * Math.sqrt(Math.random());
+          sx[i] = cx[i] = box.cx + Math.cos(a) * d; sy[i] = cy[i] = box.cy + Math.sin(a) * d; sz[i] = cz[i] = 0; sa[i] = ca[i] = 0; ss[i] = cs[i] = S1;
+        }
+      }
+      T0 = performance.now(); phase = 1; pending = null; handed = false;
+      r.classList.remove("dots-hand"); r.style.setProperty("--grid-fade", ".6s"); r.classList.add("dots-live", "dots-run");
+      if (!live) { live = true; raf = requestAnimationFrame(frame); }
     },
-    stop(){ target = 0; },
-    /* signed in: blast the dots out into the background. card = burst the sign-in card away too */
-    blast(card){
-      if (!live || BL) return false;
-      const jx = new Float32Array(N), jy = new Float32Array(N);
-      for (let i = 0; i < N; i++) { const a = Math.random() * 6.2832, r = 26 * Math.sqrt(Math.random()); jx[i] = Math.cos(a) * r; jy[i] = Math.sin(a) * r; }
-      BL = { at: performance.now() + INHALE, go: false, jx, jy };
-      if (card && cardEl) cardEl.classList.add("blast");
-      if (bfx && bac && bac.state === "running" && store.get("mf_sound") !== "off") { try { bfx.blast(bac.currentTime + INHALE / 1000); } catch(e){} }
-      return true;
-    }
+    /* sign-in failed (or anything else): spread back to the grid, the card stays */
+    stop(){ requestSpread(false); },
+    /* signed in: spread to the grid; card = fade the sign-in card away too. Returns how long to wait before showing home (ms) */
+    blast(card){ return requestSpread(card); },
+    skip(){ if (live) finish(true); }
   };
 })();
+
 function afterIntro(){ INTRO.ready(); }
 document.querySelectorAll(".replay").forEach(b => b.addEventListener("click", () => INTRO.replay()));
 INTRO.start();
