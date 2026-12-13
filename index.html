@@ -197,6 +197,13 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #F5FAF9 inset;-webkit-text-
 .signin{padding:52px 46px 40px;display:flex;flex-direction:column;justify-content:center}
 .signin .tile{margin-bottom:18px}
 .signin h2{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0}
+/* test mode: pre-filled, locked sign-in boxes */
+.test-pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 11px;border-radius:999px;background:#FFF1CC;color:#7A4D05;font-size:12px;font-weight:800;letter-spacing:.02em;vertical-align:middle;margin-left:6px;box-shadow:inset 0 0 0 1px #F2D58A}
+.test-pill i{font-size:14px}
+.field.locked input{background:#EEF7F4;color:#0B5F55;font-weight:700;cursor:default;pointer-events:none;-webkit-user-select:none;user-select:none}
+.field.locked>i{color:#13A58C}
+.field.locked .eye{display:none}
+.pmenu [hidden]{display:none!important}
 .signin .lead{margin:4px 0 26px;color:var(--muted)}
 .hint{margin:20px 0 0;text-align:center;color:var(--muted);font-size:13.5px}
 .hint b{color:var(--teal-d);font-weight:700}
@@ -1145,7 +1152,7 @@ function go(id){
   if (!R.classList.contains("intro-on")) setTheme("#FFFFFF");
   if (current === next) return;
   const prev = current; current = next;
-  const show = () => { next.classList.add("show"); if (id === "login") { const c = next.querySelector(".login-card"); if (c) c.classList.remove("blast"); fitLogin(); } requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
+  const show = () => { next.classList.add("show"); if (id === "login") { const c = next.querySelector(".login-card"); if (c) c.classList.remove("blast"); applyTestLogin(); fitLogin(); } requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add("in"))); window.scrollTo(0, 0); };
   if (prev){ prev.classList.remove("in"); setTimeout(() => { prev.classList.remove("show"); show(); }, 300); } else show();
 }
 function busy(btn, on){ if(!btn) return; btn.classList.toggle("busy", on); btn.disabled = on; }
@@ -1189,6 +1196,21 @@ $("#f-login").addEventListener("submit", async e => {
   } catch(err){ msg.textContent = err.message; }
   finally { busy($("#l-btn"), false); DOTS.stop(); }
 });
+/* ---------- Test mode (testing phase) ----------
+   The sign-in boxes are filled with the sample student account that setupPortal created (Batch 1, sees every module)
+   and locked, so testers only press Sign in. To go back to normal sign-in, set TEST_LOGIN = null. */
+const TEST_LOGIN = { email: "student@test.com", password: "test1234" };
+function isTestUser(){ return !!(TEST_LOGIN && ME && String(ME.email || "").toLowerCase() === TEST_LOGIN.email); }
+function applyTestLogin(){
+  if (!TEST_LOGIN) return;
+  const e = $("#l-email"), p = $("#l-pass");
+  e.value = TEST_LOGIN.email; p.value = TEST_LOGIN.password; p.type = "text";
+  [e, p].forEach(x => { x.readOnly = true; x.tabIndex = -1; x.autocomplete = "off"; x.setAttribute("aria-readonly", "true"); x.closest(".field").classList.add("locked"); });
+  document.documentElement.classList.add("test-login");
+  const lead = $("#v-login .signin .lead"); if (lead) lead.textContent = "Testing phase: the test account is already filled in. Just press Sign in.";
+  const h = $("#v-login .signin h2"); if (h && !h.querySelector(".test-pill")) h.insertAdjacentHTML("beforeend", ' <span class="test-pill"><i class="ti ti-flask"></i>Test mode</span>');
+}
+applyTestLogin();
 function signOutLocal(msg){ closeViewer(); closeBook(true); $("#launch").classList.remove("in"); TOKEN = null; ME = null; ADMIN = null; store.del("rcp_token"); closeModal(); go("login"); $("#l-msg").textContent = msg || ""; }
 async function signOut(){
   const t = TOKEN; signOutLocal("");
@@ -1412,6 +1434,7 @@ function fadeShow(el, show){
 async function loadHome(){
   const j = await call("home");
   ME = j.user;
+  { const t = isTestUser(); $("#b-pw").hidden = t; $("#pm-pw").hidden = t; }
   const full = String(ME.name || "").trim(), first = full.split(/\s+/)[0];
   const role = String(ME.role || "Student");
   $("#h-full").textContent = full || ME.email;
