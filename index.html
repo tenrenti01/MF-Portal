@@ -299,7 +299,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #F5FAF9 inset;-webkit-text-
 
 /* module folders */
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:36px 26px;padding-top:8px}
-.folder{position:relative;display:block;width:100%;height:300px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;perspective:1300px;outline:none;opacity:0;transform:translateY(18px);animation:riseIn .9s var(--ease) forwards;animation-delay:var(--d,0ms);--rx:9deg;--ry:0deg}
+.folder{position:relative;display:block;width:100%;height:322px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;perspective:1300px;outline:none;opacity:0;transform:translateY(18px);animation:riseIn .9s var(--ease) forwards;animation-delay:var(--d,0ms);--rx:9deg;--ry:0deg}
 @keyframes riseIn{to{opacity:1;transform:none}}
 .folder span{display:block}
 .f-floor{position:absolute;left:7%;right:7%;bottom:-16px;height:34px;border-radius:50%;background:radial-gradient(closest-side,rgba(11,99,89,.34),rgba(11,99,89,0));filter:blur(5px);transition:transform .8s var(--ease),opacity .8s var(--ease)}
@@ -376,21 +376,37 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #F5FAF9 inset;-webkit-text-
 @keyframes icSweep{from{stroke-dashoffset:100}to{stroke-dashoffset:-100}}
 @keyframes icFocus{from{transform:translateY(-1px)}to{transform:translateY(1.5px)}}
 
-.f-front{position:absolute;left:0;right:0;bottom:0;height:61%;padding:18px 20px;border-radius:20px 20px 26px 26px;background:linear-gradient(172deg,#58DCCA 0%,#22BEAD 42%,#11978A 100%);color:#FFFFFF;transform-origin:50% 100%;transform:translateZ(10px) rotateX(-3deg);transition:transform .9s var(--ease),box-shadow .9s var(--ease);box-shadow:0 -12px 26px rgba(0,40,35,.20),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 18px rgba(0,60,52,.18);overflow:hidden}
+.f-front{position:absolute;left:0;right:0;bottom:0;height:63%;padding:18px 20px;border-radius:20px 20px 26px 26px;background:linear-gradient(172deg,#58DCCA 0%,#22BEAD 42%,#11978A 100%);color:#FFFFFF;transform-origin:50% 100%;transform:translateZ(10px) rotateX(-3deg);transition:transform .9s var(--ease),box-shadow .9s var(--ease);box-shadow:0 -12px 26px rgba(0,40,35,.20),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 18px rgba(0,60,52,.18);overflow:hidden}
 .f-front::before{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0));pointer-events:none}
 .f-front::after{content:"";position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 3px 3px;background:rgba(255,255,255,.55)}
 .f-row{position:relative;display:flex !important;align-items:flex-start;justify-content:space-between;gap:12px}
-.f-kick{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.88)}
+.f-kick{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.88)}
 .f-num{font-size:42px;font-weight:800;font-style:italic;line-height:1;letter-spacing:-.03em;margin-top:2px;text-shadow:0 3px 12px rgba(0,60,52,.22)}
-.f-sub{font-size:13px;font-weight:600;color:rgba(255,255,255,.92);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.f-sub{display:-webkit-box !important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:8px;font-size:14.5px;font-weight:800;line-height:1.32;letter-spacing:-.005em;color:#FFFFFF;text-shadow:0 1px 6px rgba(0,60,52,.25)}
 .f-foot{position:absolute !important;left:20px;right:20px;bottom:18px;display:flex !important;align-items:center;gap:8px}
-.f-pill{display:inline-flex !important;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:#FFFFFF;color:var(--teal-dd);font-size:12px;font-weight:700;box-shadow:0 6px 14px rgba(0,40,35,.16)}
+.f-pill{display:inline-flex !important;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:#FFFFFF;color:var(--teal-dd);font-size:12.5px;font-weight:800;box-shadow:0 6px 14px rgba(0,40,35,.16)}
 .f-pill.dim{background:#DFF6F2;color:var(--teal-dd);box-shadow:none}
 .f-pill i{font-size:14px}
 .f-open{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#FFFFFF;color:var(--teal-d);display:grid !important;place-items:center;font-size:20px;box-shadow:0 8px 18px rgba(0,40,35,.22);transition:transform .7s var(--ease)}
 .ring.w .rt{stroke:rgba(255,255,255,.3)}
 .ring.w .rf{stroke:#FFFFFF}
 .ring.w span{color:#FFFFFF;display:grid}
+/* the counter: a raised 3D coin floating above the folder's top-right corner */
+.f-badge{position:absolute;right:14px;top:calc(37% - 40px);width:72px;height:72px;transform:translateZ(48px);transform-style:preserve-3d;pointer-events:none;transition:transform .9s var(--ease)}
+.f-badge::before{content:"";position:absolute;left:8px;right:8px;bottom:-16px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,45,40,.30),rgba(0,45,40,0));transform:translateZ(-40px);transition:transform .9s var(--ease),opacity .9s var(--ease)}
+.fb-coin{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 34% 26%,#FFFFFF 0%,#F4FCFA 42%,#D6F0EA 100%);box-shadow:inset 0 2px 0 #FFFFFF,inset 0 -5px 10px rgba(14,147,132,.16),0 3px 0 #BFE6DE,0 5px 0 #9FD7CC,0 7px 0 #86CBBF,0 16px 22px rgba(0,40,35,.32);animation:fbFloat 4.5s ease-in-out infinite alternate}
+.fb-coin::after{content:"";position:absolute;left:14%;top:9%;width:52%;height:30%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0));transform:rotate(-18deg);pointer-events:none}
+.fb-coin .ring{width:58px;height:58px}
+.fb-coin .ring svg{width:58px;height:58px}
+.fb-coin .ring .rt{stroke:#DDEFEB;stroke-width:5.5}
+.fb-coin .ring .rf{stroke-width:5.5}
+.f-badge .fb-coin{display:grid}
+.f-badge .fb-coin .ring span{display:grid;place-items:center;font-size:14px;font-weight:800;color:#0B5F55;letter-spacing:-.02em}
+.folder:hover .f-badge,.folder:focus-visible .f-badge{transform:translateZ(118px) translateY(-8px)}
+@media (hover:none){.folder .f-badge{transform:translateZ(96px)}}
+@keyframes fbFloat{from{transform:translateY(-2px) rotate(-3deg)}to{transform:translateY(3px) rotate(3deg)}}
+@media (prefers-reduced-motion: reduce){.fb-coin{animation:none}}
+
 .folder:hover .f-front,.folder:focus-visible .f-front{transform:translateZ(10px) rotateX(-22deg)}
 .folder:hover .fsheet,.folder:focus-visible .fsheet{transform:rotate(var(--r)) translateY(calc(-12px - var(--i) * 6px))}
 .folder:hover .f-floor{transform:scale(1.08);opacity:.75}
@@ -707,7 +723,7 @@ html.viewing,html.viewing body{overflow:hidden}
   h1.page{font-size:28px}
   .grid2{grid-template-columns:1fr}
   .mods{grid-template-columns:1fr;gap:30px}
-  .folder{height:286px}
+  .folder{height:312px}
   .book{padding:10px}
   .book-panel{grid-template-columns:1fr;grid-template-rows:92px 1fr;height:calc(100vh - 20px);height:calc(100dvh - 20px);border-radius:30px}
   .bk-cover{flex-direction:row;align-items:center;gap:12px;padding:0 16px;border-radius:30px 30px 0 0}
@@ -1193,6 +1209,8 @@ function deckIcon(title, code){ for (const d of DECK_ICONS) if (d[0].test(title)
    Each has a small looping animation tied to its content; decks still "coming soon" stay still. */
 const DECK_KEYS = [[/pharmacolog/i,"pcol"],[/biopharm/i,"biophar"],[/pharmacognos/i,"pcog"],[/biochem/i,"biochem"],[/medicinal/i,"orgmed"],[/inorganic/i,"inorganic"],[/organic/i,"orgchem"],[/general chem/i,"genchem"],[/hospital/i,"hospi"],[/dispensing/i,"dispensing"],[/clinical/i,"clinphar"],[/calculation/i,"pharcal"],[/toxicolog/i,"toxi"],[/dosage|delivery|\bdds\b/i,"dds"],[/physical/i,"physpharm"],[/manufactur/i,"manuf"],[/jurisprudence|\blaw/i,"juris"],[/quality/i,"qaqc"],[/public health/i,"pubhealth"],[/qualitative|quantitative|analysis/i,"qualiquanti"],[/microbio|parasit/i,"micropara"]];
 function deckKey(title){ for (const d of DECK_KEYS) if (d[0].test(title)) return d[1]; return null; }
+const DECK_SHORT = {genchem:"General Chem", inorganic:"Inorganic Chem", orgchem:"Organic Chem", orgmed:"Org Med Chem", biochem:"Biochemistry", pcog:"Pharmacognosy", hospi:"Hospital Pharmacy", dispensing:"Dispensing", clinphar:"Clinical Pharmacy", pharcal:"PharCal", biophar:"Biopharmaceutics", pcol:"Pharmacology", toxi:"Toxicology", dds:"DDS", physpharm:"Physical Pharmacy", manuf:"Manufacturing", juris:"Jurisprudence", qaqc:"QA/QC", pubhealth:"Public Health", qualiquanti:"Quali & Quanti", micropara:"Micro & Para"};
+function deckShort(title){ const k = deckKey(title); return k ? DECK_SHORT[k] : String(title); }
 /* [main, dark, bright] for each deck */
 const DECK_COL = {
   genchem:["#2A8FE6","#145FA8","#8FD3FF"], inorganic:["#5A6BE0","#303FA6","#B9C2FF"], orgchem:["#17A878","#0B6E4E","#8BF0C4"], orgmed:["#8A5FE0","#5534A8","#D6C2FF"],
@@ -1420,7 +1438,7 @@ function fcHtml(s, m, i){
 function folderHtml(s, i){
   const r = s.items.filter(m => m.ready).length, n = s.items.length, p = modParts(s);
   const sheets = s.items.map((m, k) => {
-    const x = n > 1 ? 4 + k * (66 / (n - 1)) : 30;
+    const x = n > 1 ? 4 + k * (52 / (n - 1)) : 26;
     const rot = ((k % 2 ? 1 : -1) * (.5 + k * .35)).toFixed(2);
     return '<span class="fsheet ' + (m.ready ? 'ready' : 'soon') + '" data-id="' + esc(m.id) + '" style="--i:' + k + ';--x:' + x.toFixed(1) + '%;--r:' + rot + 'deg"><span class="stab"' + (m.ready && deckKey(m.title) ? ' style="' + deckVars(deckKey(m.title)) + '"' : '') + '>' + deckGlyph(m.title, s.code) + '</span></span>';
   }).join("");
@@ -1430,9 +1448,11 @@ function folderHtml(s, i){
       '<span class="f-back"></span>' +
       '<span class="f-sheets">' + sheets + '</span>' +
       '<span class="f-front">' +
-        '<span class="f-row"><span><span class="f-kick">' + n + (n === 1 ? ' deck' : ' decks') + '</span><span class="f-num">' + modNum(s) + '</span><span class="f-sub">' + esc(p.sub || s.items.map(m => String(m.title).split(/\s+/)[0]).join(' · ')) + '</span></span>' + ringHtml(r, n, true) + '</span>' +
+        '<span class="f-row"><span><span class="f-kick">' + n + (n === 1 ? ' deck' : ' decks') + '</span><span class="f-num">' + modNum(s) + '</span></span></span>' +
+        '<span class="f-sub">' + (p.sub ? esc(p.sub) : s.items.map(m => esc(deckShort(m.title)).replace(/ /g, '&nbsp;')).join(' · ')) + '</span>' +
         '<span class="f-foot"><span class="f-pill"><i class="ti ti-player-play"></i>' + r + ' ready</span>' + (n - r ? '<span class="f-pill dim"><i class="ti ti-clock"></i>' + (n - r) + ' soon</span>' : '') + '<span class="f-open"><i class="ti ti-book-2"></i></span></span>' +
       '</span>' +
+      '<span class="f-badge" aria-hidden="true"><span class="fb-coin">' + ringHtml(r, n, false) + '</span></span>' +
     '</span></button>';
 }
 function renderSubjects(list){
