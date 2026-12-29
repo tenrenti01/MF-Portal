@@ -764,6 +764,45 @@ html.viewing,html.viewing body{overflow:hidden}
   .vw-who{padding:0 10px}
   .vw-title{text-align:left;font-size:13.5px}
 }
+/* Lecture notes (Dec 29): view-only notes sets, shown as a stack of paper, opened in the same protected viewer */
+.notes{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;margin:-8px -20px -22px;padding:14px 20px 46px;scroll-padding:0 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.notes::-webkit-scrollbar{display:none}
+.nc{flex:none;scroll-snap-align:start;position:relative;display:flex;align-items:center;gap:18px;width:356px;height:172px;padding:0 20px 0 18px;border:1px solid #E1EEEA;border-radius:28px;background:#FFFFFF;color:var(--ink);text-align:left;cursor:pointer;font:inherit;
+  box-shadow:var(--sh-2);opacity:0;transform:translateY(14px);animation:riseIn .7s var(--ease) forwards;animation-delay:var(--d,0ms);transition:transform .45s var(--ease),box-shadow .45s var(--ease)}
+.nc.seen{animation:none;opacity:1;transform:none}
+.nc:hover{transform:translateY(-5px);box-shadow:0 2px 4px rgba(16,70,62,.05),0 24px 46px rgba(16,70,62,.16)}
+.nc:focus-visible{outline:3px solid #34D2AE;outline-offset:3px}
+.nc.loading{pointer-events:none;opacity:.75}
+.nc-paper{position:relative;flex:none;width:100px;height:130px}
+.nc-paper .sh{position:absolute;left:8px;top:6px;width:84px;height:112px;border-radius:9px;background:#FFFFFF;border:1px solid #E3ECEA;box-shadow:0 6px 14px rgba(16,70,62,.12);transition:transform .55s var(--ease)}
+.nc-paper .s3{transform:rotate(8deg) translate(6px,2px);background:#F4F8F7}
+.nc-paper .s2{transform:rotate(-6deg) translate(-5px,3px);background:#F8FBFA}
+.nc:hover .s3{transform:rotate(13deg) translate(12px,0)}
+.nc:hover .s2{transform:rotate(-11deg) translate(-11px,2px)}
+.nc:hover .s1{transform:translateY(-6px)}
+.nc-paper .s1{overflow:hidden;box-shadow:0 10px 22px rgba(16,70,62,.18)}
+.nc-band{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px}
+.nc-band b{flex:none;width:24px;height:24px;border-radius:8px;background:#FFFFFF;display:grid;place-items:center;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+.nc-band b .ico{width:18px;height:18px}
+.nc-band i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.75);flex:1}
+.nc-lines{padding:9px 9px 0;display:grid;gap:6px}
+.nc-lines i{display:block;height:4px;border-radius:2px;background:#E2EBE9}
+.nc-lines i:nth-child(1){width:86%}.nc-lines i:nth-child(2){width:64%}.nc-lines i:nth-child(3){width:92%}.nc-lines i:nth-child(4){width:48%}.nc-lines i:nth-child(5){width:78%}
+.nc-body{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.nc-k{font-size:10.5px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--teal,#13A58C)}
+.nc-t{margin-top:5px;font-size:17px;line-height:1.22;font-weight:800;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nc-c{margin-top:4px;font-size:12.5px;font-weight:600;color:var(--muted,#5E7A74)}
+.nc-go{margin-top:12px;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;background:var(--grad);color:#FFFFFF;font-size:12.5px;font-weight:800;box-shadow:0 8px 16px -8px rgba(11,109,96,.7);transition:gap .3s var(--ease)}
+.nc:hover .nc-go{gap:10px}
+.nc-go i{font-size:16px}
+@media (max-width:640px){
+  .notes{gap:18px}
+  .nc{width:296px;height:156px;gap:14px;padding:0 16px 0 14px;border-radius:24px}
+  .nc-paper{width:88px;height:118px}
+  .nc-paper .sh{width:74px;height:100px}
+  .nc-t{font-size:15.5px}
+}
+@media (prefers-reduced-motion:reduce){.nc,.nc-paper .sh{animation:none;opacity:1;transform:none;transition:none}}
 /* Folder pages never crop (Dec 23): the page lays itself out by its own width, not the screen's.
    Wide page: picture beside the text. Medium (Duo, iPad portrait): smaller picture beside the text.
    Narrow (phones, small windows): picture on top, text below. */
@@ -1023,6 +1062,7 @@ html.replay-dock .replay#replay{display:inline-flex}
         <nav class="topnav" aria-label="Menu">
           <button id="d-home" class="on" type="button" title="Home" aria-label="Home"><i class="ti ti-home"></i></button>
           <button id="d-mods" type="button" title="All modules" aria-label="All modules"><i class="ti ti-books"></i></button>
+          <button id="d-notes" type="button" title="Lecture notes" aria-label="Lecture notes" hidden><i class="ti ti-notes"></i></button>
           <button id="b-pw" type="button" title="Change password" aria-label="Change password"><i class="ti ti-key"></i></button>
           <button id="b-admin" type="button" title="Admin" aria-label="Admin" hidden><i class="ti ti-settings"></i></button>
         </nav>
@@ -1057,6 +1097,8 @@ html.replay-dock .replay#replay{display:inline-flex}
     </section>
     <div class="sec" id="h-feat-head"><h2>Ready to open</h2><span class="cap" id="h-feat-n"></span></div>
     <div class="feature" id="h-feature"></div>
+    <div class="sec hide" id="h-notes-head"><h2>Lecture notes</h2><span class="cap" id="h-notes-n"></span></div>
+    <div class="notes hide" id="h-notes"></div>
     <div class="sec" id="h-all"><h2>All modules</h2><span class="cap" id="h-all-n"></span></div>
     <div class="mods-bar"><button class="mods-tog" id="h-tog" type="button" aria-expanded="true" aria-controls="h-subjects"><i class="ti ti-chevron-up"></i><span>Collapse modules</span></button></div>
     <div id="h-subjects" class="mods"></div>
@@ -1259,7 +1301,7 @@ $("#b-out").onclick = () => { pmOpen(false); signOut(); };
 $("#b-out2").onclick = signOut;
 
 /* ---------- Student home ---------- */
-const HOME = {list: [], chip: "all", q: "", readyOnly: false};
+const HOME = {list: [], notes: [], chip: "all", q: "", readyOnly: false};
 const EASE = "cubic-bezier(.22,.8,.24,1)";
 const DECK_ICONS = [[/pharmacolog/i,"ti-pill"],[/biopharm/i,"ti-chart-line"],[/pharmacognos/i,"ti-plant-2"],[/biochem/i,"ti-dna-2"],[/medicinal/i,"ti-hexagons"],[/inorganic/i,"ti-atom-2"],[/organic/i,"ti-hexagons"],[/general chem/i,"ti-flask"],[/hospital/i,"ti-building-hospital"],[/dispensing/i,"ti-prescription"],[/clinical/i,"ti-stethoscope"],[/calculation/i,"ti-calculator"],[/toxicolog/i,"ti-biohazard"],[/dosage|delivery|\bdds\b/i,"ti-capsule"],[/physical/i,"ti-atom"],[/manufactur/i,"ti-building-factory-2"],[/jurisprudence|\blaw/i,"ti-gavel"],[/quality/i,"ti-shield-check"],[/public health/i,"ti-heartbeat"],[/qualitative|quantitative|analysis/i,"ti-test-pipe"],[/microbio|parasit/i,"ti-virus"]];
 function deckIcon(title, code){ for (const d of DECK_ICONS) if (d[0].test(title)) return d[1]; return ICONS[String(code).toUpperCase()] || "ti-presentation"; }
@@ -1497,6 +1539,23 @@ function fcHtml(s, m, i){
     '<span class="fc-go"><i class="ti ti-arrow-up-right"></i></span>' +
     '<span class="fc-tag"><i class="ti ti-player-play"></i>Open deck</span></button>';
 }
+/* Lecture notes: Materials rows whose ID starts with N (N001, N002...) are notes sets, not decks */
+const isNote = m => /^N\d/i.test(String(m && m.id || ""));
+function noteParts(title){ const p = String(title).split(/\s+[\u2013\u2014-]\s+/); return {t: p[0], sub: p.slice(1).join(" \u2013 ") || "Lecture notes"}; }
+function ncHtml(s, m, i){
+  const key = deckKey(m.title), np = noteParts(m.title);
+  const band = key ? ' style="background:' + deckBg(key) + '"' : ' style="background:var(--grad)"';
+  return '<button class="nc" data-id="' + esc(m.id) + '" data-mod="' + esc(s.code) + '" data-title="' + esc(m.title) + '" data-q="' + esc(String(m.title).toLowerCase() + " notes lecture") + '" style="--d:' + (i * 90) + 'ms' + (key ? ';' + deckVars(key) : '') + '">' +
+    '<span class="nc-paper" aria-hidden="true"><span class="sh s3"></span><span class="sh s2"></span><span class="sh s1"><span class="nc-band"' + band + '><b>' + (key ? icoSvg(key) : '<i class="ti ti-notes" style="color:#0B6D60;font-size:15px"></i>') + '</b><i></i></span><span class="nc-lines"><i></i><i></i><i></i><i></i><i></i></span></span></span>' +
+    '<span class="nc-body"><span class="nc-k">Lecture notes</span><span class="nc-t">' + esc(np.t) + '</span><span class="nc-c">' + esc(np.sub) + ' \u00b7 ' + esc(modLabel(s)) + '</span><span class="nc-go"><i class="ti ti-eye"></i>View notes</span></span></button>';
+}
+function renderNotes(){
+  const ns = HOME.notes.filter(x => x[1].ready);
+  $("#h-notes").innerHTML = ns.map((x, i) => ncHtml(x[0], x[1], i)).join("");
+  $("#h-notes-head").classList.toggle("hide", !ns.length); $("#h-notes").classList.toggle("hide", !ns.length);
+  $("#h-notes-n").textContent = ns.length ? ns.length + (ns.length === 1 ? " set" : " sets") : "";
+  $("#d-notes").hidden = !ns.length;
+}
 function folderHtml(s, i){
   const r = s.items.filter(m => m.ready).length, n = s.items.length, p = modParts(s);
   const sheets = s.items.map((m, k) => {
@@ -1518,7 +1577,10 @@ function folderHtml(s, i){
     '</span></button>';
 }
 function renderSubjects(list){
+  HOME.notes = [];
+  list = (list || []).map(s => { s.items.filter(isNote).forEach(m => HOME.notes.push([s, m])); return Object.assign({}, s, {items: s.items.filter(m => !isNote(m))}); }).filter(s => s.items.length);
   HOME.list = list;
+  renderNotes();
   const ready = list.reduce((a, s) => a + s.items.filter(m => m.ready).length, 0);
   const total = list.reduce((a, s) => a + s.items.length, 0);
   countUp($("#h-count"), ready);
@@ -1579,6 +1641,12 @@ function applyFilter(){
     want.set(fd, ok); if (ok) decks += items.length;
     fd.querySelectorAll(".fsheet").forEach(sh => sh.classList.toggle("dim", !!(q || ro) && !items.some(m => m.id === sh.dataset.id)));
   });
+  let nn = 0;
+  document.querySelectorAll("#h-notes .nc[data-id]").forEach(el => {
+    const ok = (c === "all" || el.dataset.mod === c) && (!q || el.dataset.q.indexOf(q) > -1);
+    want.set(el, ok); if (ok) nn++;
+  });
+  if (document.querySelector("#h-notes .nc[data-id]")){ want.set($("#h-notes-head"), nn > 0); want.set($("#h-notes"), nn > 0); $("#h-notes-n").textContent = nn ? nn + (nn === 1 ? " set" : " sets") : ""; }
   const anyReady = !!document.querySelector("#h-feature .fc[data-id]");
   const showFeat = !anyReady || f > 0;
   want.set($("#h-feat-head"), showFeat); want.set($("#h-feature"), showFeat);
@@ -1599,8 +1667,8 @@ function applyFilter(){
 
   const glide = () => {
     if (run !== FLT) return;
-    const tops = ["#h-feat-head", "#h-feature", "#h-all", "#h-subjects", "#h-none", "#h-main .foot"].map(s => $(s)).filter(Boolean);
-    const kids = [...document.querySelectorAll("#h-feature .fc[data-id], #h-subjects .folder")];
+    const tops = ["#h-feat-head", "#h-feature", "#h-notes-head", "#h-notes", "#h-all", "#h-subjects", "#h-none", "#h-main .foot"].map(s => $(s)).filter(Boolean);
+    const kids = [...document.querySelectorAll("#h-feature .fc[data-id], #h-notes .nc[data-id], #h-subjects .folder")];
     const all = tops.concat(kids);
     const vis = el => !el.classList.contains("hide");
     const first = new Map();
@@ -1631,7 +1699,7 @@ function applyFilter(){
   } else glide();
 }
 $("#h-main").addEventListener("animationend", e => {
-  if (e.animationName === "riseIn" && e.target.matches && e.target.matches(".folder, .fc")) e.target.classList.add("seen");
+  if (e.animationName === "riseIn" && e.target.matches && e.target.matches(".folder, .fc, .nc")) e.target.classList.add("seen");
 });
 $("#h-chips").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return;
@@ -1650,13 +1718,14 @@ $("#h-filter").onclick = () => {
   toast(HOME.readyOnly ? "Showing ready decks only" : "Showing all decks");
 };
 $("#d-home").onclick = () => { dockOn("d-home"); window.scrollTo({top: 0, behavior: "smooth"}); };
+$("#d-notes").onclick = () => { dockOn("d-notes"); const bar = $("#v-home .appbar"), y = $("#h-notes-head").getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight + 24 : 16); window.scrollTo({top: y, behavior: "smooth"}); };
 $("#d-mods").onclick = () => { dockOn("d-mods"); setMods(true); const bar = $("#v-home .appbar"), y = $("#h-all").getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight + 24 : 16); window.scrollTo({top: y, behavior: "smooth"}); };
 
 /* top bar: a white bar appears behind it once the page scrolls; Home lights up again back at the top */
 addEventListener("scroll", () => {
   const bar = $("#v-home .appbar"); if (!bar) return;
   const y = window.scrollY; bar.classList.toggle("stuck", y > 12);
-  if (y < 40 && $("#d-mods").classList.contains("on")) dockOn("d-home");
+  if (y < 40 && ($("#d-mods").classList.contains("on") || $("#d-notes").classList.contains("on"))) dockOn("d-home");
 }, {passive: true});
 
 /* All modules: collapse / expand (smooth, remembered on this device) */
@@ -1731,6 +1800,8 @@ async function startDeck(id, title, el){
 $("#h-main").addEventListener("click", e => {
   const fc = e.target.closest(".fc[data-id]");
   if (fc){ startDeck(fc.dataset.id, fc.querySelector(".t").textContent, fc); return; }
+  const nc = e.target.closest(".nc[data-id]");
+  if (nc){ startDeck(nc.dataset.id, nc.dataset.title, nc); return; }
   const fd = e.target.closest(".folder");
   if (fd) openBook(fd.dataset.mod, fd);
 });
@@ -1955,7 +2026,7 @@ document.addEventListener("keydown", e => {
 });
 
 window.addEventListener("pageshow", e => {
-  if (e.persisted) { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading").forEach(x => x.classList.remove("loading")); }
+  if (e.persisted) { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading, .nc.loading").forEach(x => x.classList.remove("loading")); }
 });
 
 /* ---------- Deck viewer with the signed-in student's watermark ---------- */
@@ -2033,14 +2104,14 @@ function openViewer(url, title, id){
   body.querySelectorAll("iframe").forEach(n => n.remove());
   const f = document.createElement("iframe");
   f.id = "vw-frame"; f.title = title; f.referrerPolicy = "no-referrer";
-  f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-popups allow-downloads");
+  f.setAttribute("sandbox", isNote({id: id}) ? "allow-scripts allow-same-origin" : "allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-popups allow-downloads");
   f.setAttribute("allow", "clipboard-write");
   let shown = false;
   const mine = VIEW;
   const reveal = () => {
     if (shown || VIEW !== mine) return; shown = true; mine.shown = true;
     v.classList.add("in"); v.setAttribute("aria-hidden", "false");
-    setTimeout(() => { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading").forEach(x => x.classList.remove("loading")); }, 350);
+    setTimeout(() => { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading, .nc.loading").forEach(x => x.classList.remove("loading")); }, 350);
     try { f.focus(); f.contentWindow.focus(); } catch(e){}
   };
   f.onload = reveal;
