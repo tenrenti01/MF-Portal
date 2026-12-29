@@ -764,6 +764,13 @@ html.viewing,html.viewing body{overflow:hidden}
   .vw-who{padding:0 10px}
   .vw-title{text-align:left;font-size:13.5px}
 }
+/* Smoothness (Dec 29): the deck icons are drawings that the browser has to repaint itself on every frame
+   (about 90 of them ran at once). Now only icons you can see move, they hold still while you scroll,
+   the tiny folder-tab icons stay still, and nothing behind an open deck or notes runs or paints. */
+.fsheet .ico *,.stab .ico *{animation:none!important}
+.ico.idle *,.art.idle *,.fb-coin.idle,html.is-scrolling .ico *,html.is-scrolling .art *,.book:not(.in) .ico *,.book:not(.in) .art *,#launch:not(.in) *{animation-play-state:paused!important}
+html.viewing #v-home *,html.viewing #book *,html.viewing #v-home *::before,html.viewing #v-home *::after{animation-play-state:paused!important}
+html.vw-on #v-home,html.vw-on #book,html.vw-on .bg{visibility:hidden}
 /* Lecture notes (Dec 29): view-only notes sets, shown as a stack of paper, opened in the same protected viewer */
 .notes{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;margin:-8px -20px -22px;padding:14px 20px 46px;scroll-padding:0 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .notes::-webkit-scrollbar{display:none}
@@ -1781,6 +1788,12 @@ $("#h-subjects").addEventListener("pointerout", e => {
   g.innerHTML = out;
 })();
 
+/* ---------- Smoothness: icons animate only while on screen; pause during scrolling ---------- */
+const ICO_IO = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("idle", !e.isIntersecting)), {rootMargin: "40px"}) : null;
+function watchIcons(){ if (!ICO_IO) return; document.querySelectorAll("svg.ico:not([data-w]), svg.art:not([data-w]), .fb-coin:not([data-w])").forEach(sv => { sv.dataset.w = "1"; if (sv.closest(".fsheet, .stab")) return; sv.classList.add("idle"); ICO_IO.observe(sv); }); }
+new MutationObserver(() => { clearTimeout(watchIcons.t); watchIcons.t = setTimeout(watchIcons, 60); }).observe(document.body, {childList: true, subtree: true});
+{ let scT = null; document.addEventListener("scroll", () => { const r = document.documentElement; if (!r.classList.contains("is-scrolling")) r.classList.add("is-scrolling"); clearTimeout(scT); scT = setTimeout(() => r.classList.remove("is-scrolling"), 180); }, {passive: true, capture: true}); }
+
 /* ---------- Opening a deck ---------- */
 async function startDeck(id, title, el){
   if (el && el.classList.contains("loading")) return;
@@ -2111,6 +2124,7 @@ function openViewer(url, title, id){
   const reveal = () => {
     if (shown || VIEW !== mine) return; shown = true; mine.shown = true;
     v.classList.add("in"); v.setAttribute("aria-hidden", "false");
+    setTimeout(() => { if (VIEW === mine) document.documentElement.classList.add("vw-on"); }, 700);
     setTimeout(() => { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading, .nc.loading").forEach(x => x.classList.remove("loading")); }, 350);
     try { f.focus(); f.contentWindow.focus(); } catch(e){}
   };
@@ -2128,6 +2142,7 @@ function closeViewer(){
   const fsOn = document.fullscreenElement || document.webkitFullscreenElement;
   if (fsOn){ try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(e){} }
   const v = $("#viewer");
+  document.documentElement.classList.remove("vw-on");
   v.classList.remove("in"); v.setAttribute("aria-hidden", "true");
   $("#launch").classList.remove("in");
   document.documentElement.classList.remove("viewing");
