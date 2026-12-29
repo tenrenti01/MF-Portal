@@ -691,8 +691,8 @@ html.viewing,html.viewing body{overflow:hidden}
 .vw-body{position:relative;flex:1;min-height:0;overflow:hidden;background:#0D1A17}
 .vw-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0D1A17}
 .wm{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;user-select:none;-webkit-user-select:none}
-.wm i{position:absolute;right:0;bottom:0;background-repeat:repeat;animation:wmDrift 80s linear infinite;will-change:transform}
-@keyframes wmDrift{to{transform:translate3d(var(--tw),var(--th),0)}}
+/* Still watermark (Dec 29): a moving, oversized layer above a 3D deck cost about a third of its frame rate. */
+.wm i{position:absolute;inset:0;background-repeat:repeat;background-position:var(--wx,0) var(--wy,0)}
 
 @media (max-width:860px){
   .login-card{grid-template-columns:1fr;max-width:480px;border-radius:36px}
@@ -843,7 +843,6 @@ html.vw-on #v-home,html.vw-on #book,html.vw-on .bg{visibility:hidden}
 @media (prefers-reduced-motion:reduce){
   .bg .mol{animation:none}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-delay:0s!important}
-  .wm i{animation:none!important}
 }
 
 /* phones and folded / narrow foldables: the whole sign-in card fits on one screen, no scrolling */
@@ -2070,7 +2069,8 @@ function wmMount(){
   body.querySelectorAll(".wm").forEach(n => n.remove());
   const w = document.createElement("div"); w.className = "wm"; w.setAttribute("aria-hidden", "true");
   const i = document.createElement("i"), t = WM.tile;
-  i.style.cssText = "top:-" + t.TH + "px;left:-" + t.TW + "px;background-image:url(" + t.url + ");background-size:" + t.TW + "px " + t.TH + "px;--tw:" + t.TW + "px;--th:" + t.TH + "px";
+  // random start offset, so the text never sits at the same spot twice
+  i.style.cssText = "background-image:url(" + t.url + ");background-size:" + t.TW + "px " + t.TH + "px;--wx:-" + Math.floor(Math.random() * t.TW) + "px;--wy:-" + Math.floor(Math.random() * t.TH) + "px";
   w.appendChild(i); body.appendChild(w);
   WM.box = w; WM.css = i.style.cssText;
 }
