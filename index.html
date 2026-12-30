@@ -2111,17 +2111,26 @@ function wmStart(){
   WM.obs.observe($("#vw-body"), {childList: true, subtree: true, attributes: true});
   WM.timer = setInterval(() => { wmCheck(); deckHelp(); }, 1000);
 }
-/* Decks shown from a local copy: make sure the deck, and any page inside it, has the Mind Forge helper
-   (mf-shield.js). Besides the capture keys, the helper pauses the animations of slides that are not on
-   screen; without that, a deck such as Manufacturing Pharmacy spends about 40 ms of every frame on them. */
-const HELPER_URL = new URL("mf-shield.js", location.href).href;
+/* Decks shown from a local copy: make sure the deck, and any page inside it, runs the current Mind Forge
+   helper (mf-shield.js). Besides the capture keys, the helper lets the slides that are not on screen sleep:
+   their animations pause, and the browser leaves them out of its drawing work. Without that, a deck such as
+   Manufacturing Pharmacy spends about 40 ms of every frame on slides nobody is looking at.
+   HELPER_V is the version of the sleep helper inside mf-shield.js; a deck that carries an older copy gets this one.
+   The "leave out" step runs in Chrome, Edge and Android. ?cv=1 lets any other browser try it on this device,
+   ?cv=0 switches it off on this device, ?cv=auto goes back to normal. */
+const HELPER_V = 3;
+const HELPER_URL = new URL("mf-shield.js?v=" + HELPER_V, location.href).href;
+(function(){
+  const m = /[?&]cv=(0|1|auto)\b/.exec(location.search);
+  if (m){ if (m[1] === "auto") store.del("mf_cv"); else store.set("mf_cv", m[1]); }
+})();
 function deckHelp(){
   const f = $("#vw-frame"); if (!f || !VIEW) return;
   (function walk(w, depth){
     let d; try { d = w.document; } catch(e){ return; }
     if (!d || !d.documentElement) return;
-    if (!w.__mfSleep && !w.__mfAsked && d.querySelector(".slide")){
-      w.__mfAsked = 1;
+    if ((w.__mfSleepV | 0) < HELPER_V && w.__mfAsked !== HELPER_V && d.querySelector(".slide")){
+      w.__mfAsked = HELPER_V;
       const sc = d.createElement("script"); sc.src = HELPER_URL; (d.head || d.documentElement).appendChild(sc);
     }
     if (depth < 3) for (let i = 0; i < w.frames.length; i++) walk(w.frames[i], depth + 1);
@@ -2132,8 +2141,11 @@ function wmStop(){ if (WM.obs) WM.obs.disconnect(); clearInterval(WM.timer); WM.
 /* ---------- Speed meter (diagnostic) ----------
    Open the portal with ?speed=1 to show it in the lesson bar (?speed=0 hides it again).
    Screen = the screen's refresh rate (best rate seen), Page = frames the page gets per second,
-   3D = frames per second in which the lesson really drew 3D. Readings also land in window.MF_SPEED.log. */
-const SPEED = {on: false, hz: 0, n: 0, t: 0, raf: 0, timer: null, log: []};
+   3D = frames per second in which the lesson really drew 3D, Work = how long the browser is busy
+   preparing one frame (it has 1000 / Screen ms; more than that and frames get skipped),
+   Rest = slides of the lesson that are asleep and left out of the drawing work.
+   Readings also land in window.MF_SPEED.log as [time, screen, page, 3D, work, rest]. */
+const SPEED = {on: false, hz: 0, n: 0, t: 0, raf: 0, timer: null, log: [], wacc: 0, wn: 0};
 window.MF_SPEED = SPEED;
 (function(){
   const m = /[?&]speed=([01])\b/.exec(location.search);
@@ -2141,7 +2153,14 @@ window.MF_SPEED = SPEED;
   SPEED.on = store.get("mf_speed") === "1";
   if (!SPEED.on) return;
   SPEED.t = performance.now();
-  (function tick(){ SPEED.n++; SPEED.raf = requestAnimationFrame(tick); })();
+  /* work per frame: from the start of a frame until the browser is free again */
+  let t0 = 0, armed = false, ch = null;
+  try { ch = new MessageChannel(); ch.port1.onmessage = () => { SPEED.wacc += performance.now() - t0; SPEED.wn++; armed = false; }; } catch(e){ ch = null; }
+  (function tick(){
+    SPEED.n++;
+    if (ch && !armed){ armed = true; t0 = performance.now(); ch.port2.postMessage(0); }
+    SPEED.raf = requestAnimationFrame(tick);
+  })();
   SPEED.timer = setInterval(speedShow, 1000);
 })();
 function speedHook(w){
@@ -2173,11 +2192,18 @@ function speedShow(){
     } catch(e){ gl = -1; }
   }
   const hz = Math.round(SPEED.hz), pg = Math.round(page), g3 = Math.round(gl);
-  SPEED.log.push([Math.round(now), hz, pg, g3]); if (SPEED.log.length > 300) SPEED.log.shift();
+  const work = SPEED.wn ? Math.round(SPEED.wacc / SPEED.wn * 10) / 10 : 0; SPEED.wacc = 0; SPEED.wn = 0;
+  let rest = -1, all = 0;
+  if (VIEW && f){ try { const dd = f.contentWindow.document; all = dd.querySelectorAll(".slide").length; rest = dd.querySelectorAll(".slide[data-mfh]").length; } catch(e){ rest = -1; } }
+  SPEED.log.push([Math.round(now), hz, pg, g3, work, rest]); if (SPEED.log.length > 300) SPEED.log.shift();
   const el = $("#vw-speed"); if (!el || !VIEW) return;
   const slow = v => v >= 0 && v < hz * .8 ? ' class="slow"' : "";
+  const busy = hz > 0 && work > 1000 / hz ? ' class="slow"' : "";
+  const wide = innerWidth >= 760;
   el.hidden = false;
-  el.innerHTML = (innerWidth < 760 ? "" : "Screen ") + "<b>" + hz + "</b> Hz · " + (innerWidth < 760 ? "pg" : "Page") + " <b" + slow(pg) + ">" + pg + "</b> · 3D <b" + (gl > 0 ? slow(g3) : "") + ">" + (gl < 0 ? "n/a" : g3) + "</b>";
+  el.innerHTML = (wide ? "Screen " : "") + "<b>" + hz + "</b> Hz · " + (wide ? "Page" : "pg") + " <b" + slow(pg) + ">" + pg + "</b> · 3D <b" + (gl > 0 ? slow(g3) : "") + ">" + (gl < 0 ? "n/a" : g3) + "</b>" +
+    " · " + (wide ? "Work " : "") + "<b" + busy + ">" + work + "</b> ms" +
+    (wide && rest >= 0 && all ? " · Rest <b>" + rest + "</b>/" + all : "");
 }
 
 /* Decks load as the portal's own page (Dec 30). iPhone and iPad browsers (all WebKit) run
