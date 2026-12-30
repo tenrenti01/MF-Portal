@@ -2103,6 +2103,23 @@ function wmStart(){
 }
 function wmStop(){ if (WM.obs) WM.obs.disconnect(); clearInterval(WM.timer); WM.obs = null; WM.timer = null; }
 
+/* Decks load as the portal's own page (Dec 30). iPhone and iPad browsers (all WebKit) run
+   animations inside a frame from another website at 30 fps until the student taps it, and swipes
+   or drags on a 3D model don't count as a tap, so every 3D deck stuttered compared with the artifact.
+   The portal now fetches the (still password-locked) deck file and shows it from a local copy,
+   which counts as the same site, so it runs at the full frame rate. If the fetch fails, the deck
+   opens straight from its link as before. Notes keep their own link (their pages load beside them). */
+async function deckLocal(url){
+  const ctl = ("AbortController" in window) ? new AbortController() : null;
+  const t = setTimeout(() => { if (ctl) ctl.abort(); }, 25000);
+  try {
+    const r = await fetch(url, {cache: "no-cache", credentials: "omit", referrerPolicy: "no-referrer", signal: ctl ? ctl.signal : undefined});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const html = await r.text();
+    if (!/<!doctype html|<html[\s>]/i.test(html.slice(0, 4000))) throw new Error("not a page");
+    return URL.createObjectURL(new Blob([html], {type: "text/html"}));
+  } finally { clearTimeout(t); }
+}
 function openViewer(url, title, id){
   setTheme("#13231F");
   const when = new Date().toLocaleString("en-US", {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
@@ -2128,17 +2145,27 @@ function openViewer(url, title, id){
     setTimeout(() => { $("#launch").classList.remove("in"); document.querySelectorAll(".deck.loading, .nc.loading").forEach(x => x.classList.remove("loading")); }, 350);
     try { f.focus(); f.contentWindow.focus(); } catch(e){}
   };
-  f.onload = reveal;
-  setTimeout(reveal, 9000);
-  f.src = url;
-  body.insertBefore(f, body.firstChild);
+  const mount = src => {
+    if (VIEW !== mine) return;
+    f.onload = reveal;
+    setTimeout(reveal, 9000);
+    f.src = src;
+    body.insertBefore(f, body.firstChild);
+  };
+  if (isNote({id: id})) mount(url);
+  else deckLocal(url).then(local => {
+    if (VIEW !== mine){ URL.revokeObjectURL(local); return; }
+    mine.local = local; mount(local);
+  }, () => mount(url));
   document.documentElement.classList.add("viewing");
   history.pushState({mfDeck: 1}, "", location.pathname + location.search + "#deck");
 }
 function closeViewer(){
   if (!VIEW) return;
   setTheme("#FFFFFF");
+  const local = VIEW.local;
   VIEW = null; wmStop();
+  if (local) setTimeout(() => URL.revokeObjectURL(local), 1500);
   const fsOn = document.fullscreenElement || document.webkitFullscreenElement;
   if (fsOn){ try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(e){} }
   const v = $("#viewer");
