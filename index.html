@@ -2083,6 +2083,10 @@ function wmMount(){
 function wmIntact(){
   const w = WM.box, body = $("#vw-body"), f = $("#vw-frame");
   if (!f) return true;
+  /* the lesson itself is not on screen yet (the viewer is still fading in, which stands still while the tab is in
+     the background): nothing to protect, and not a sign of tampering. Before Dec 30 this closed the lesson with
+     "its watermark was changed" when a deck finished opening in a background tab. */
+  if (document.hidden || getComputedStyle($("#viewer")).visibility !== "visible") return true;
   if (!w || !w.isConnected || w.parentNode !== body || w.className !== "wm" || w.getAttribute("style")) return false;
   const i = w.firstElementChild;
   if (!i || i.tagName !== "I" || w.children.length !== 1 || i.style.cssText !== WM.css) return false;
