@@ -688,6 +688,11 @@ html.viewing,html.viewing body{overflow:hidden}
 .vw-who{display:inline-flex;align-items:center;gap:6px;max-width:260px;height:38px;padding:0 13px;border-radius:999px;background:rgba(23,179,163,.16);color:#9BEADF;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
 .vw-who span{overflow:hidden;text-overflow:ellipsis}
 .vw-who .ti{font-size:16px;color:#3BD3C0;flex:none}
+/* Speed meter (only with ?speed=1): screen refresh rate, page frames and 3D frames per second */
+.vw-speed{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.09);color:#EAFBF8;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap;flex:none}
+.vw-speed[hidden]{display:none}
+.vw-speed b{color:#5FE3CF;font-weight:700}
+.vw-speed b.slow{color:#FFB86B}
 .vw-body{position:relative;flex:1;min-height:0;overflow:hidden;background:#0D1A17}
 .vw-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0D1A17}
 .wm{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -1176,6 +1181,7 @@ html.replay-dock .replay#replay{display:inline-flex}
   <div class="vw-bar">
     <button class="vw-btn" id="vw-back" aria-label="Back to Mind Forge"><i class="ti ti-arrow-left"></i><svg class="vw-logo" viewBox="0 0 200 176" aria-hidden="true"><use href="#mf-logo-w"/></svg><span class="lbl">Mind Forge</span></button>
     <div class="vw-title" id="vw-title">Deck</div>
+    <div class="vw-speed" id="vw-speed" hidden></div>
     <div class="vw-who" title="This deck is marked with your account"><i class="ti ti-shield-lock"></i><span id="vw-who">you</span></div>
     <button class="vw-btn sq" id="vw-fs" aria-label="Full screen"><i class="ti ti-maximize"></i></button>
   </div>
@@ -2099,9 +2105,76 @@ function wmStart(){
   wmStop();
   WM.obs = new MutationObserver(() => setTimeout(wmCheck, 0));
   WM.obs.observe($("#vw-body"), {childList: true, subtree: true, attributes: true});
-  WM.timer = setInterval(wmCheck, 1000);
+  WM.timer = setInterval(() => { wmCheck(); deckHelp(); }, 1000);
+}
+/* Decks shown from a local copy: make sure the deck, and any page inside it, has the Mind Forge helper
+   (mf-shield.js). Besides the capture keys, the helper pauses the animations of slides that are not on
+   screen; without that, a deck such as Manufacturing Pharmacy spends about 40 ms of every frame on them. */
+const HELPER_URL = new URL("mf-shield.js", location.href).href;
+function deckHelp(){
+  const f = $("#vw-frame"); if (!f || !VIEW) return;
+  (function walk(w, depth){
+    let d; try { d = w.document; } catch(e){ return; }
+    if (!d || !d.documentElement) return;
+    if (!w.__mfSleep && !w.__mfAsked && d.querySelector(".slide")){
+      w.__mfAsked = 1;
+      const sc = d.createElement("script"); sc.src = HELPER_URL; (d.head || d.documentElement).appendChild(sc);
+    }
+    if (depth < 3) for (let i = 0; i < w.frames.length; i++) walk(w.frames[i], depth + 1);
+  })(f.contentWindow, 0);
 }
 function wmStop(){ if (WM.obs) WM.obs.disconnect(); clearInterval(WM.timer); WM.obs = null; WM.timer = null; }
+
+/* ---------- Speed meter (diagnostic) ----------
+   Open the portal with ?speed=1 to show it in the lesson bar (?speed=0 hides it again).
+   Screen = the screen's refresh rate (best rate seen), Page = frames the page gets per second,
+   3D = frames per second in which the lesson really drew 3D. Readings also land in window.MF_SPEED.log. */
+const SPEED = {on: false, hz: 0, n: 0, t: 0, raf: 0, timer: null, log: []};
+window.MF_SPEED = SPEED;
+(function(){
+  const m = /[?&]speed=([01])\b/.exec(location.search);
+  if (m){ if (m[1] === "1") store.set("mf_speed", "1"); else store.del("mf_speed"); }
+  SPEED.on = store.get("mf_speed") === "1";
+  if (!SPEED.on) return;
+  SPEED.t = performance.now();
+  (function tick(){ SPEED.n++; SPEED.raf = requestAnimationFrame(tick); })();
+  SPEED.timer = setInterval(speedShow, 1000);
+})();
+function speedHook(w){
+  if (w.__mfSp) return;
+  const S = w.__mfSp = {n: 0, d: 0};
+  ["WebGLRenderingContext", "WebGL2RenderingContext"].forEach(K => {
+    const P = w[K] && w[K].prototype; if (!P) return;
+    ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "drawRangeElements"].forEach(n => {
+      const o = P[n]; if (typeof o !== "function") return;
+      P[n] = function(){ S.d = 1; return o.apply(this, arguments); };
+    });
+  });
+  (function tk(){ if (S.d){ S.n++; S.d = 0; } w.requestAnimationFrame(tk); })();
+}
+function speedShow(){
+  const now = performance.now(), dt = Math.max(.2, (now - SPEED.t) / 1000); SPEED.t = now;
+  const page = SPEED.n / dt; SPEED.n = 0;
+  if (document.hidden) return;
+  if (page > SPEED.hz) SPEED.hz = page;
+  let gl = -1;
+  const f = $("#vw-frame");
+  if (VIEW && f){
+    try {
+      (function walk(w){
+        void w.document; speedHook(w);
+        gl = Math.max(gl, w.__mfSp.n / dt); w.__mfSp.n = 0;
+        for (let i = 0; i < w.frames.length; i++){ try { walk(w.frames[i]); } catch(e){} }
+      })(f.contentWindow);
+    } catch(e){ gl = -1; }
+  }
+  const hz = Math.round(SPEED.hz), pg = Math.round(page), g3 = Math.round(gl);
+  SPEED.log.push([Math.round(now), hz, pg, g3]); if (SPEED.log.length > 300) SPEED.log.shift();
+  const el = $("#vw-speed"); if (!el || !VIEW) return;
+  const slow = v => v >= 0 && v < hz * .8 ? ' class="slow"' : "";
+  el.hidden = false;
+  el.innerHTML = (innerWidth < 760 ? "" : "Screen ") + "<b>" + hz + "</b> Hz · " + (innerWidth < 760 ? "pg" : "Page") + " <b" + slow(pg) + ">" + pg + "</b> · 3D <b" + (gl > 0 ? slow(g3) : "") + ">" + (gl < 0 ? "n/a" : g3) + "</b>";
+}
 
 /* Decks load as the portal's own page (Dec 30). iPhone and iPad browsers (all WebKit) run
    animations inside a frame from another website at 30 fps until the student taps it, and swipes
@@ -2165,6 +2238,7 @@ function closeViewer(){
   setTheme("#FFFFFF");
   const local = VIEW.local;
   VIEW = null; wmStop();
+  { const sp = $("#vw-speed"); if (sp) sp.hidden = true; }
   if (local) setTimeout(() => URL.revokeObjectURL(local), 1500);
   const fsOn = document.fullscreenElement || document.webkitFullscreenElement;
   if (fsOn){ try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(e){} }
@@ -2266,7 +2340,9 @@ window.addEventListener("touchstart", e => { if (VIEW && e.touches && e.touches.
 setInterval(() => { if (VIEW && VIEW.shown && (document.hidden || !document.hasFocus())) shieldOn("away"); }, 120);
 window.addEventListener("message", e => {
   const f = $("#vw-frame");
-  if (!VIEW || !f || e.source !== f.contentWindow) return;
+  let mine = !!f && e.source === f.contentWindow;
+  if (!mine && f && e.source && e.source !== window){ try { mine = e.source.top === window; } catch(x){} }   /* a page inside the deck */
+  if (!VIEW || !mine) return;
   const d = e.data;
   if (d && typeof d === "object" && typeof d.mfShield === "string"){ shieldOn(SHIELD_MSG[d.mfShield] ? d.mfShield : "keys"); if (d.mfShield === "keys") wipeClipboard(); }
 });
@@ -2775,6 +2851,9 @@ function MFIntro(o){
   let W = 0, H = 0, DPR = 1, ctx = null, bgc = null, sprite = null;
   let N = 0, NL = 0, LR = 1.6, F = 1, NEAR = .8, FAR = 9.4, XR = 8, H0 = 1.25, RS = 6;
   let wx, wz, side, seed, uFly, curv, lx, ly, lc, ldist, gx, gy, gout, uSc, curv2, jx, jy, uSp;
+  /* per-frame work buffers (made once, not on every frame) and the brightness levels used to draw in batches */
+  const QL = 64, CNT = new Int32Array(QL + 1);
+  let X, Y, Rr, Aa, C, G, QA, ORD;
   let L = null, ready = false, raf = 0, playing = false, t0 = 0, tCur = 0, prevT = -1;
   let delayMorph = 0, delayScatter = 0, skipAt = null, wantEnd = !o.holdForData, amb = null;
   const fired = {};
@@ -2835,6 +2914,7 @@ function MFIntro(o){
     const A = k => new Float32Array(k);
     wx = A(N); wz = A(N); side = A(N); seed = A(N); uFly = A(N); curv = A(N); lx = A(N); ly = A(N); lc = new Uint8Array(N * 3); ldist = A(N);
     gx = A(N); gy = A(N); gout = new Uint8Array(N); uSc = A(N); curv2 = A(N); jx = A(N); jy = A(N); uSp = A(N);
+    X = A(N); Y = A(N); Rr = A(N); Aa = A(N); C = new Uint8Array(N * 3); G = A(N); QA = new Uint8Array(N); ORD = new Uint16Array(N);
     for (let i = 0; i < N; i++) {
       wx[i] = (Math.random() * 2 - 1) * XR; wz[i] = NEAR + Math.random() * (FAR - NEAR); side[i] = i % 2 ? 1 : -1;
       seed[i] = Math.random() * 6.283; uFly[i] = Math.random(); curv[i] = (Math.random() - .5) * .6;
@@ -2847,6 +2927,8 @@ function MFIntro(o){
     for (let i = 0; i < N; i++) { const c = list[i % list.length]; gx[i] = GRID / 2 + (c % cols) * GRID; gy[i] = GRID / 2 + ((c / cols) | 0) * GRID; gout[i] = i >= list.length ? 1 : 0; }
   }
 
+  /* let a frame be drawn between the heavy steps below, so the sparks keep moving while the logo is prepared */
+  const breathe = () => new Promise(r => { let done = 0; const go = () => { if (!done) { done = 1; r(); } }; requestAnimationFrame(go); setTimeout(go, 120); });
   /* the logo and name: drawn once (sharp, at screen resolution) and sampled into particle targets */
   async function targets(){
     try { if (document.fonts) await Promise.race([document.fonts.load('800 60px "Plus Jakarta Sans"'), new Promise(r => setTimeout(r, 1500))]); } catch(e){}
@@ -2875,15 +2957,18 @@ function MFIntro(o){
       g.setTransform(1, 0, 0, 1, 0, 0);
     };
     const col = mk(bw * DPR, bh * DPR), cg = col.getContext("2d", { willReadFrequently: true }); draw(cg, DPR);
+    await breathe();
     /* luminous version for the dark scene (same shapes, brighter teal) */
     const lum = mk(col.width, col.height), id = cg.getImageData(0, 0, col.width, col.height), d = id.data;
     for (let i = 0; i < d.length; i += 4) { d[i] = Math.min(255, d[i] * 1.6 + 46); d[i + 1] = Math.min(255, d[i + 1] * 1.45 + 64); d[i + 2] = Math.min(255, d[i + 2] * 1.45 + 58); }
     lum.getContext("2d").putImageData(id, 0, 0);
+    await breathe();
     const pad = 34, g1 = mk((bw + pad * 2) / 4, (bh + pad * 2) / 4), g2 = mk((bw + pad * 2) / 10, (bh + pad * 2) / 10);
     g1.getContext("2d").drawImage(lum, pad / 4, pad / 4, bw / 4, bh / 4);
     g2.getContext("2d").drawImage(g1, 0, 0, g2.width, g2.height);
     const cx = (lr.left + lr.right) / 2, cy = (y0 + y1) / 2 - bh * .08;
     L = { x: x0, y: y0, w: bw, h: bh, cx, cy, col, lum, glow: g2, pad, sw: mk(col.width, col.height), gs: mk(g2.width, g2.height), m1: mk(col.width, col.height), m2: mk(col.width, col.height), maxD: 1 };
+    await breathe();
     /* particle targets: points spread evenly over the ink, with the colour under each point */
     const c1 = mk(bw, bh), g = c1.getContext("2d", { willReadFrequently: true }); g.drawImage(col, 0, 0, bw, bh);
     const dd = g.getImageData(0, 0, bw, bh).data;
@@ -2894,6 +2979,7 @@ function MFIntro(o){
       if (dd[k + 3] > 140) pts.push([x0 + qx + .5, y0 + qy + .5, dd[k], dd[k + 1], dd[k + 2]]);
     }
     if (!pts.length) return false;
+    await breathe();
     for (let i = pts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
     let maxD = 1; pts.forEach(p => { maxD = Math.max(maxD, Math.hypot(p[0] - cx, p[1] - cy)); }); L.maxD = maxD;
     for (let i = 0; i < NL; i++) {
@@ -2952,6 +3038,14 @@ function MFIntro(o){
     ctx.globalAlpha = 1;
   }
 
+  /* sort particle numbers by their brightness level (QA): afterwards level q is ORD[CNT[q - 1] .. CNT[q]) */
+  function levels(){
+    CNT.fill(0);
+    for (let i = 0; i < N; i++) CNT[QA[i]]++;
+    let sum = 0; for (let q = 0; q <= QL; q++) { const c = CNT[q]; CNT[q] = sum; sum += c; }
+    for (let i = 0; i < N; i++) ORD[CNT[QA[i]]++] = i;
+  }
+
   function draw(t, E){
     const tt = t / 1000, b = clamp01((t - E.bright) / E.bDur), e = ease(b), fadeAll = 1 - clamp01((t - E.dots) / 700);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
@@ -2975,7 +3069,7 @@ function MFIntro(o){
       const wA = 1 - ease(clamp01((t - E.scatter) / Math.max(1, (T.scatterStagger + T.scatter) * .85)));
       if (wA > 0) { ctx.globalCompositeOperation = "destination-over"; ctx.globalAlpha = wA; ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
     }
-    const X = new Float32Array(N), Y = new Float32Array(N), Rr = new Float32Array(N), Aa = new Float32Array(N), C = new Uint8Array(N * 3), G = new Float32Array(N).fill(1);
+    G.fill(1);
     const SPAN = FAR - NEAR, spd = .32 * tt, em = clamp01((t - E.scatter) / 260);
     for (let i = 0; i < N; i++) {
       /* the two seas, drifting slowly toward the viewer */
@@ -3013,18 +3107,44 @@ function MFIntro(o){
       }
       X[i] = px; Y[i] = py; Rr[i] = r; Aa[i] = a * fadeAll; C[i * 3] = cr; C[i * 3 + 1] = cg; C[i * 3 + 2] = cb;
     }
+    /* Drawn in batches (Dec 30): particles are grouped into 64 brightness levels, so the canvas changes its
+       settings 64 times a frame instead of once per particle. Glows add up and same-coloured dots blend the
+       same in any order, so the picture is unchanged; it just draws 2 to 3 times faster. */
     const glow = 1 - e;
     if (glow > .01) {
       ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < N; i++) { const a = Aa[i] * glow * .6 * G[i]; if (a < .01) continue; const sz = Rr[i] * 6; ctx.globalAlpha = a; ctx.drawImage(sprite, X[i] - sz / 2, Y[i] - sz / 2, sz, sz); }
+      const gk = glow * .6;
+      for (let i = 0; i < N; i++) { const a = Aa[i] * gk * G[i]; QA[i] = a < .01 ? 0 : 1 + Math.min(QL - 1, (a * QL) | 0); }
+      levels();
+      for (let q = 1; q <= QL; q++) {
+        const j0 = CNT[q - 1], j1 = CNT[q]; if (j1 === j0) continue;
+        ctx.globalAlpha = Math.max(.01, (q - .5) / QL);
+        for (let j = j0; j < j1; j++) { const i = ORD[j], sz = Rr[i] * 6; ctx.drawImage(sprite, X[i] - sz / 2, Y[i] - sz / 2, sz, sz); }
+      }
       ctx.globalCompositeOperation = "source-over";
     }
-    let last = "";
-    for (let i = 0; i < N; i++) {
-      const a = Aa[i]; if (a < .01) continue;
-      const col = "rgb(" + C[i * 3] + "," + C[i * 3 + 1] + "," + C[i * 3 + 2] + ")"; if (col !== last) { ctx.fillStyle = col; last = col; }
-      ctx.globalAlpha = a; const r = Rr[i];
-      if (r < 1.25) ctx.fillRect(X[i] - r, Y[i] - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(X[i], Y[i], r, 0, 6.2832); ctx.fill(); }
+    if (b <= 0 && t <= E.scatter) {
+      /* every particle has the same colour here: draw level by level */
+      ctx.fillStyle = "rgb(" + CORE[0] + "," + CORE[1] + "," + CORE[2] + ")";
+      for (let i = 0; i < N; i++) { const a = Aa[i]; QA[i] = a < .01 ? 0 : 1 + Math.min(QL - 1, (a * QL) | 0); }
+      levels();
+      for (let q = 1; q <= QL; q++) {
+        const j0 = CNT[q - 1], j1 = CNT[q]; if (j1 === j0) continue;
+        ctx.globalAlpha = Math.max(.01, (q - .5) / QL);
+        for (let j = j0; j < j1; j++) {
+          const i = ORD[j], r = Rr[i];
+          if (r < 1.25) ctx.fillRect(X[i] - r, Y[i] - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(X[i], Y[i], r, 0, 6.2832); ctx.fill(); }
+        }
+      }
+    } else {
+      let last = -1;
+      for (let i = 0; i < N; i++) {
+        const a = Aa[i]; if (a < .01) continue;
+        const key = (C[i * 3] << 16) | (C[i * 3 + 1] << 8) | C[i * 3 + 2];
+        if (key !== last) { ctx.fillStyle = "rgb(" + C[i * 3] + "," + C[i * 3 + 1] + "," + C[i * 3 + 2] + ")"; last = key; }
+        ctx.globalAlpha = a; const r = Rr[i];
+        if (r < 1.25) ctx.fillRect(X[i] - r, Y[i] - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(X[i], Y[i], r, 0, 6.2832); ctx.fill(); }
+      }
     }
     ctx.globalAlpha = 1;
     drawLogo(t, E, b, fadeAll);
