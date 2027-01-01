@@ -2126,6 +2126,26 @@ const HELPER_URL = new URL("mf-shield.js?v=" + HELPER_V, location.href).href;
 })();
 function deckHelp(){
   const f = $("#vw-frame"); if (!f || !VIEW) return;
+  if (VIEW.mode === "files" && !VIEW.checked){
+    try {
+      const d = f.contentWindow.document;
+      if (d && d.readyState === "complete" && d.querySelector(".slide")){
+        VIEW.checked = 1;
+        const named = Array.prototype.some.call(d.querySelectorAll("script[src],link[href],img[src],iframe[src],source[src],video[src],audio[src],track[src]"), el => {
+          const v = el.getAttribute("src") || el.getAttribute("href") || "";
+          return !!v && !FULL_ADDRESS.test(v);
+        });
+        if (named){                                    /* files named in the page itself: only the deck's own site can serve them */
+          const h = deckHost(VIEW.url), list = directList();
+          if (h && list.indexOf(h) < 0){ list.push(h); store.set("mf_direct", JSON.stringify(list.slice(-20))); }
+          const local = VIEW.local; VIEW.local = null; VIEW.mode = "direct";
+          f.src = VIEW.url;
+          if (local) setTimeout(() => URL.revokeObjectURL(local), 1500);
+          return;
+        }
+      }
+    } catch(e){}
+  }
   (function walk(w, depth){
     let d; try { d = w.document; } catch(e){ return; }
     if (!d || !d.documentElement) return;
@@ -2211,15 +2231,76 @@ function speedShow(){
    or drags on a 3D model don't count as a tap, so every 3D deck stuttered compared with the artifact.
    The portal now fetches the (still password-locked) deck file and shows it from a local copy,
    which counts as the same site, so it runs at the full frame rate. If the fetch fails, the deck
-   opens straight from its link as before. Notes keep their own link (their pages load beside them). */
-async function deckLocal(url){
+   opens straight from its link as before. Notes keep their own link (their pages load beside them).
+
+   Decks with extra files (fix of Jan 1, 2027). A local copy has no folder of its own, so a deck that
+   loads other files by their short names could not find them: Pharmacology keeps its 3D bodies in
+   organs.json, brainparts.json, brainregions.json, systems-mesh.js and heartglb.js, and none of them
+   loaded. Now:
+   - Every file on the lesson site in SINGLE_FILE_HOSTS is locked by mf_lock.py from a single-file
+     artifact; those decks are shown from a plain local copy, as before.
+   - A deck on any other site gets one small script at the top of its local copy (deckFiles below). It
+     points the short names the deck's scripts ask for (fetch, script, link, image, frame, sound or video
+     addresses) at the deck's real site, so the files load as if the deck were opened there.
+   - If such a deck also names extra files straight in its page (not from a script), a local copy cannot
+     serve it: the portal notices after the lesson opens, switches that deck to its own link, and
+     remembers the site in mf_direct on this device so it opens that way from then on.
+   - A site listed in DIRECT_HOSTS always opens straight from its link. */
+const SINGLE_FILE_HOSTS = ["mf-materials.vercel.app"];
+const DIRECT_HOSTS = [];
+const FULL_ADDRESS = /^(?:[a-z][a-z0-9+.\-]*:|\/\/|#)/i;          /* a full address (https:, data:, blob:, //site) or just a #part */
+function deckHost(url){ try { return new URL(url, location.href).host; } catch(e){ return ""; } }
+function directList(){ try { const a = JSON.parse(store.get("mf_direct") || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+function deckMode(url){
+  const h = deckHost(url);
+  if (!h || DIRECT_HOSTS.indexOf(h) >= 0 || directList().indexOf(h) >= 0) return "direct";
+  return SINGLE_FILE_HOSTS.indexOf(h) >= 0 ? "copy" : "files";
+}
+/* Runs inside the deck's own window, before anything else in it. B = the deck's real address. */
+function deckFiles(B){
+  var W = window;
+  if (W.__mfFiles) return; W.__mfFiles = B;
+  var full = /^(?:[a-z][a-z0-9+.\-]*:|\/\/|#)/i;
+  function abs(u){
+    if (typeof u !== "string" || !u || full.test(u)) return u;
+    try { return new URL(u, B).href; } catch (e) { return u; }
+  }
+  try { var f = W.fetch; if (f) W.fetch = function (i, o) { return f.call(W, typeof i === "string" ? abs(i) : i, o); }; } catch (e) {}
+  try {
+    var xo = W.XMLHttpRequest.prototype.open;
+    W.XMLHttpRequest.prototype.open = function () { if (arguments.length > 1 && typeof arguments[1] === "string") arguments[1] = abs(arguments[1]); return xo.apply(this, arguments); };
+  } catch (e) {}
+  [["HTMLScriptElement", "src"], ["HTMLLinkElement", "href"], ["HTMLImageElement", "src"], ["HTMLIFrameElement", "src"],
+   ["HTMLSourceElement", "src"], ["HTMLMediaElement", "src"], ["HTMLTrackElement", "src"]].forEach(function (p) {
+    try {
+      var P = W[p[0]].prototype, d = Object.getOwnPropertyDescriptor(P, p[1]);
+      if (d && d.set && d.configurable) Object.defineProperty(P, p[1], { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { d.set.call(this, abs(v)); } });
+    } catch (e) {}
+  });
+  try {
+    var sa = W.Element.prototype.setAttribute, tags = /^(?:SCRIPT|LINK|IMG|IFRAME|SOURCE|VIDEO|AUDIO|TRACK)$/;
+    W.Element.prototype.setAttribute = function (n, v) {
+      if ((n === "src" || n === "href") && tags.test(this.tagName)) v = abs(v);
+      return sa.call(this, n, v);
+    };
+  } catch (e) {}
+}
+async function deckLocal(url, files){
   const ctl = ("AbortController" in window) ? new AbortController() : null;
   const t = setTimeout(() => { if (ctl) ctl.abort(); }, 25000);
   try {
     const r = await fetch(url, {cache: "no-cache", credentials: "omit", referrerPolicy: "no-referrer", signal: ctl ? ctl.signal : undefined});
     if (!r.ok) throw new Error("HTTP " + r.status);
-    const html = await r.text();
+    let html = await r.text();
     if (!/<!doctype html|<html[\s>]/i.test(html.slice(0, 4000))) throw new Error("not a page");
+    if (files){
+      const real = /^https?:/i.test(r.url || "") ? r.url : new URL(url, location.href).href;
+      const tag = "<script>(" + deckFiles.toString() + ")(" + JSON.stringify(real).replace(/</g, "\\u003c") + ")</" + "script>";
+      const top = html.slice(0, 20000);                 /* first thing in the page, but never in front of its <!DOCTYPE> */
+      const m = /<head[^>]*>/i.exec(top) || /<html[^>]*>/i.exec(top) || /<!doctype[^>]*>/i.exec(top);
+      const at = m ? m.index + m[0].length : 0;
+      html = html.slice(0, at) + tag + html.slice(at);
+    }
     return URL.createObjectURL(new Blob([html], {type: "text/html"}));
   } finally { clearTimeout(t); }
 }
@@ -2255,11 +2336,13 @@ function openViewer(url, title, id){
     f.src = src;
     body.insertBefore(f, body.firstChild);
   };
-  if (isNote({id: id})) mount(url);
-  else deckLocal(url).then(local => {
+  const mode = isNote({id: id}) ? "direct" : deckMode(url);
+  mine.url = url; mine.mode = mode;
+  if (mode === "direct") mount(url);
+  else deckLocal(url, mode === "files").then(local => {
     if (VIEW !== mine){ URL.revokeObjectURL(local); return; }
     mine.local = local; mount(local);
-  }, () => mount(url));
+  }, () => { mine.mode = "direct"; mount(url); });
   document.documentElement.classList.add("viewing");
   history.pushState({mfDeck: 1}, "", location.pathname + location.search + "#deck");
 }
