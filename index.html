@@ -2115,10 +2115,12 @@ function wmStart(){
    helper (mf-shield.js). Besides the capture keys, the helper lets the slides that are not on screen sleep:
    their animations pause, and the browser leaves them out of its drawing work. Without that, a deck such as
    Manufacturing Pharmacy spends about 40 ms of every frame on slides nobody is looking at.
-   HELPER_V is the version of the sleep helper inside mf-shield.js; a deck that carries an older copy gets this one.
+   Since Jan 1, 2027 (version 4) the helper also keeps the old slide on screen until the next one has been drawn,
+   so a slow phone or iPad shows no white page between slides.
+   HELPER_V is the version of the deck helper inside mf-shield.js; a deck that carries an older copy gets this one.
    The "leave out" step runs in Chrome, Edge and Android. ?cv=1 lets any other browser try it on this device,
    ?cv=0 switches it off on this device, ?cv=auto goes back to normal. */
-const HELPER_V = 3;
+const HELPER_V = 4;
 const HELPER_URL = new URL("mf-shield.js?v=" + HELPER_V, location.href).href;
 (function(){
   const m = /[?&]cv=(0|1|auto)\b/.exec(location.search);
