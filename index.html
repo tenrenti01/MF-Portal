@@ -2163,9 +2163,13 @@ function wmStop(){ if (WM.obs) WM.obs.disconnect(); clearInterval(WM.timer); WM.
    Screen = the screen's refresh rate (best rate seen), Page = frames the page gets per second,
    3D = frames per second in which the lesson really drew 3D, Work = how long the browser is busy
    preparing one frame (it has 1000 / Screen ms; more than that and frames get skipped),
-   Rest = slides of the lesson that are asleep and left out of the drawing work.
-   Readings also land in window.MF_SPEED.log as [time, screen, page, 3D, work, rest]. */
-const SPEED = {on: false, hz: 0, n: 0, t: 0, raf: 0, timer: null, log: [], wacc: 0, wn: 0};
+   Rest = slides of the lesson that are asleep and left out of the drawing work,
+   Pause = the longest time the screen stood still in the last 10 seconds (shown from a quarter second up),
+   3D lost = how many times the device took a 3D picture away from the lesson (it does that to save
+   memory; the 3D box then goes blank until it is drawn again). A lesson that gives its 3D back itself
+   when a slide is left is not counted (those are kept in MF_SPEED.freed).
+   Readings also land in window.MF_SPEED.log as [time, screen, page, 3D, work, rest, pause ms, 3D lost]. */
+const SPEED = {on: false, hz: 0, n: 0, t: 0, raf: 0, timer: null, log: [], wacc: 0, wn: 0, last: 0, gap: 0, gapAt: 0, lost: 0, freed: 0};
 window.MF_SPEED = SPEED;
 (function(){
   const m = /[?&]speed=([01])\b/.exec(location.search);
@@ -2178,16 +2182,41 @@ window.MF_SPEED = SPEED;
   try { ch = new MessageChannel(); ch.port1.onmessage = () => { SPEED.wacc += performance.now() - t0; SPEED.wn++; armed = false; }; } catch(e){ ch = null; }
   (function tick(){
     SPEED.n++;
-    if (ch && !armed){ armed = true; t0 = performance.now(); ch.port2.postMessage(0); }
+    const now = performance.now();
+    if (SPEED.last && !document.hidden){ const g = now - SPEED.last; if (g > SPEED.gap || now - SPEED.gapAt > 10000){ SPEED.gap = g; SPEED.gapAt = now; } }
+    SPEED.last = now;
+    if (ch && !armed){ armed = true; t0 = now; ch.port2.postMessage(0); }
     SPEED.raf = requestAnimationFrame(tick);
   })();
+  document.addEventListener("visibilitychange", () => { SPEED.last = 0; });
   SPEED.timer = setInterval(speedShow, 1000);
 })();
 function speedHook(w){
+  try {                                            /* a lesson page can be rewritten in place (lock card, then the lesson): listen in each */
+    const root = w.document.documentElement;
+    if (root && !root.__mfSpL){
+      root.__mfSpL = 1;
+      w.addEventListener("webglcontextlost", () => {   /* a lesson that hands its 3D back itself (on leaving a slide) is not a loss */
+        const own = w.__mfSp && w.__mfSp.free && w.performance.now() - w.__mfSp.free < 1500;
+        if (own) SPEED.freed++; else SPEED.lost++;
+      }, true);
+    }
+  } catch(e){}
   if (w.__mfSp) return;
-  const S = w.__mfSp = {n: 0, d: 0};
+  const S = w.__mfSp = {n: 0, d: 0, free: 0};
   ["WebGLRenderingContext", "WebGL2RenderingContext"].forEach(K => {
     const P = w[K] && w[K].prototype; if (!P) return;
+    const ge = P.getExtension;
+    if (typeof ge === "function") P.getExtension = function(name){
+      const x = ge.apply(this, arguments);
+      try {
+        if (x && /lose_context/i.test(String(name)) && !x.__mfW){
+          const lc = x.loseContext; x.__mfW = 1;
+          x.loseContext = function(){ S.free = w.performance.now(); return lc.apply(this, arguments); };
+        }
+      } catch(e){}
+      return x;
+    };
     ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "drawRangeElements"].forEach(n => {
       const o = P[n]; if (typeof o !== "function") return;
       P[n] = function(){ S.d = 1; return o.apply(this, arguments); };
@@ -2215,7 +2244,8 @@ function speedShow(){
   const work = SPEED.wn ? Math.round(SPEED.wacc / SPEED.wn * 10) / 10 : 0; SPEED.wacc = 0; SPEED.wn = 0;
   let rest = -1, all = 0;
   if (VIEW && f){ try { const dd = f.contentWindow.document; all = dd.querySelectorAll(".slide").length; rest = dd.querySelectorAll(".slide[data-mfh]").length; } catch(e){ rest = -1; } }
-  SPEED.log.push([Math.round(now), hz, pg, g3, work, rest]); if (SPEED.log.length > 300) SPEED.log.shift();
+  const pause = now - SPEED.gapAt <= 10000 ? Math.round(SPEED.gap) : 0;
+  SPEED.log.push([Math.round(now), hz, pg, g3, work, rest, pause, SPEED.lost]); if (SPEED.log.length > 300) SPEED.log.shift();
   const el = $("#vw-speed"); if (!el || !VIEW) return;
   const slow = v => v >= 0 && v < hz * .8 ? ' class="slow"' : "";
   const busy = hz > 0 && work > 1000 / hz ? ' class="slow"' : "";
@@ -2223,7 +2253,9 @@ function speedShow(){
   el.hidden = false;
   el.innerHTML = (wide ? "Screen " : "") + "<b>" + hz + "</b> Hz · " + (wide ? "Page" : "pg") + " <b" + slow(pg) + ">" + pg + "</b> · 3D <b" + (gl > 0 ? slow(g3) : "") + ">" + (gl < 0 ? "n/a" : g3) + "</b>" +
     " · " + (wide ? "Work " : "") + "<b" + busy + ">" + work + "</b> ms" +
-    (wide && rest >= 0 && all ? " · Rest <b>" + rest + "</b>/" + all : "");
+    (wide && rest >= 0 && all ? " · Rest <b>" + rest + "</b>/" + all : "") +
+    (pause >= 250 ? " · Pause <b class=\"slow\">" + (pause / 1000).toFixed(1) + "</b> s" : "") +
+    (SPEED.lost ? " · 3D lost <b class=\"slow\">" + SPEED.lost + "</b>" : "");
 }
 
 /* Decks load as the portal's own page (Dec 30). iPhone and iPad browsers (all WebKit) run
